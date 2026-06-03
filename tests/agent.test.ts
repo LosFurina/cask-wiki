@@ -28,7 +28,7 @@ describe("agent ingest task boundary", () => {
   it("runs known interactive agents through non-interactive entrypoints", () => {
     expect(resolveAgentInvocation("codex")).toEqual({
       command: "codex",
-      args: ["exec", "-"],
+      args: ["exec", "--ask-for-approval", "never", "-"],
       shell: false
     });
     expect(resolveAgentInvocation("claude")).toEqual({
