@@ -75,6 +75,7 @@ Normal usage should not require arguments:
 ```bash
 llm-wiki init
 llm-wiki ingest
+llm-wiki query background
 llm-wiki lint
 llm-wiki publish
 ```
@@ -83,6 +84,7 @@ The defaults are:
 
 - `init` uses the current directory.
 - `ingest` uses git changed/untracked `raw/**/*.md` files, then commits successful ingest changes.
+- `query` searches local `wiki/**/*.md` pages and returns JSON matches.
 - `lint` uses changed-scope lint when the git worktree is dirty, otherwise full lint.
 - `publish` reads `publish.out` from `.llm-wiki/config.json`.
 
@@ -92,6 +94,7 @@ Arguments exist only as escape hatches:
 llm-wiki init ./my-wiki
 llm-wiki init /path/to/vault
 llm-wiki ingest raw/general/articles/foo.md
+llm-wiki query /path/to/vault "background command"
 llm-wiki lint --full
 llm-wiki publish --out ../site/src/content
 ```
@@ -214,6 +217,16 @@ Force full lint:
 ```bash
 llm-wiki lint --full
 ```
+
+## Query
+
+`llm-wiki query <text>` performs a local text search over `wiki/**/*.md` and returns JSON results with `path`, `title`, `snippet`, and `score`.
+
+```bash
+llm-wiki query nohup
+```
+
+This is intentionally simple in v1: it is for finding existing wiki pages, not for asking an LLM to synthesize an answer.
 
 ## Publish to Astro
 

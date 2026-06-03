@@ -254,6 +254,67 @@ visibility: private
     expect(result.stdout).toContain("raw/general/articles/new.md");
   });
 
+  it("queries wiki pages by local text search", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, "wiki/general/concepts/background-command-execution.md"), `---
+title: "Background command execution"
+---
+# Background command execution
+
+tmux and nohup can keep commands running after a terminal disconnects.
+`, "utf8");
+    await writeFile(join(root, "wiki/general/concepts/unrelated.md"), `---
+title: "Unrelated"
+---
+# Unrelated
+
+This page discusses something else.
+`, "utf8");
+
+    const result = await runCli(["query", "nohup"], { cwd: root });
+    const matches = JSON.parse(result.stdout) as Array<{ path: string; title: string; snippet: string; score: number }>;
+
+    expect(result.exitCode).toBe(0);
+    expect(matches).toHaveLength(1);
+    expect(matches[0].path).toBe("wiki/general/concepts/background-command-execution.md");
+    expect(matches[0].title).toBe("Background command execution");
+    expect(matches[0].snippet).toBe("tmux and nohup can keep commands running after a terminal disconnects.");
+    expect(matches[0].score).toBeGreaterThan(0);
+  });
+
+  it("uses body text rather than frontmatter for query snippets", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await mkdir(join(root, "wiki/general/entities"), { recursive: true });
+    await writeFile(join(root, "wiki/general/entities/nohup.md"), `---
+title: "nohup"
+related:
+  - wiki/general/concepts/background-command-execution.md
+---
+# nohup
+
+nohup keeps a command running after hangup.
+`, "utf8");
+
+    const result = await runCli(["query", "nohup"], { cwd: root });
+    const matches = JSON.parse(result.stdout) as Array<{ snippet: string }>;
+
+    expect(result.exitCode).toBe(0);
+    expect(matches[0].snippet).toBe("# nohup");
+  });
+
+  it("explains query usage when no search text is provided", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["query"], { cwd: root });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Usage: llm-wiki query <text>");
+  });
+
   it("defaults publish output from vault config", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));

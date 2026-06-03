@@ -9,6 +9,7 @@ import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
 import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
+import { queryWiki } from "./query.js";
 
 export interface CliResult {
   exitCode: number;
@@ -83,6 +84,17 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
     return { exitCode: 0, stdout: `Published vault to ${out}\n`, stderr: "" };
   }
 
+  if (command === "query") {
+    const [first, ...queryParts] = rest;
+    const root = queryParts.length > 0 ? first : cwd;
+    const query = queryParts.length > 0 ? queryParts.join(" ") : first;
+    if (!query) {
+      return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki query <text>" };
+    }
+    const matches = await queryWiki(root, query);
+    return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
+  }
+
   if (command === "ingest") {
     const [first, second] = rest;
     const root = second ? first : cwd;
@@ -140,7 +152,7 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
     };
   }
 
-  return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest> ..." };
+  return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest|query> ..." };
 }
 
 export function shouldRunMain(
