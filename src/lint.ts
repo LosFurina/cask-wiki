@@ -4,6 +4,7 @@ import fg from "fast-glob";
 import type { Diagnostic } from "./diagnostics.js";
 import { relativePosix } from "./paths.js";
 import { validateWikiPage } from "./schema.js";
+import { domainFromRawPath } from "./agent.js";
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
 const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
@@ -83,7 +84,7 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
     : await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
   const rawDomains = new Set(
     rawFiles
-      .map((path) => path.split("/")[1])
+      .map((path) => domainFromRawPath(path))
       .filter((domain): domain is string => Boolean(domain))
   );
   for (const domain of rawDomains) {

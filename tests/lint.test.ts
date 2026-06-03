@@ -105,6 +105,21 @@ describe("lintVault", () => {
     });
   });
 
+  it("does not treat a markdown file directly under raw as a domain", async () => {
+    const root = await makeVault();
+    await writeFile(join(root, "raw/Run-in-background.md"), "# Raw", "utf8");
+
+    const diagnostics = await lintVault(root);
+
+    expect(diagnostics).not.toContainEqual({
+      severity: "warning",
+      code: "domain.wiki_missing",
+      message: "raw domain has no matching wiki domain directory: Run-in-background.md",
+      path: "raw/Run-in-background.md"
+    });
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toContain("raw.uningested");
+  });
+
   it("changed lint ignores unrelated wiki pages outside the changed set", async () => {
     const root = await makeVault();
     await writeFile(join(root, "wiki/general/concepts/broken.md"), `---

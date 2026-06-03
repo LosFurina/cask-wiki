@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { discoverRawIngestTargets, prepareIngestTask, runIngestTask, type AgentRunner } from "../src/agent.js";
+import { discoverRawIngestTargets, domainFromRawPath, prepareIngestTask, runIngestTask, type AgentRunner } from "../src/agent.js";
 
 async function makeVault(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "llm-wiki-agent-"));
@@ -33,6 +33,12 @@ describe("agent ingest task boundary", () => {
     ]);
 
     expect(targets).toEqual(["raw/general/articles/a.md"]);
+  });
+
+  it("treats raw files directly under raw as general domain", () => {
+    expect(domainFromRawPath("raw/Run-in-background.md")).toBe("general");
+    expect(domainFromRawPath("raw/general/Run-in-background.md")).toBe("general");
+    expect(domainFromRawPath("raw/ai/articles/model.md")).toBe("ai");
   });
 
   it("prepares an ingest prompt for a raw file", async () => {

@@ -40,8 +40,11 @@ export function discoverRawIngestTargets(changedFiles: string[]): string[] {
 }
 
 export function domainFromRawPath(rawPath: string): string {
-  const [, domain] = rawPath.split("/");
-  return domain || "general";
+  const parts = rawPath.split("/");
+  if (parts[0] !== "raw" || parts.length < 4) {
+    return "general";
+  }
+  return parts[1] || "general";
 }
 
 async function exists(path: string): Promise<boolean> {
