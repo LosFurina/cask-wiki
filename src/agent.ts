@@ -43,7 +43,7 @@ interface Config {
 export function resolveAgentInvocation(command: string): AgentInvocation {
   const trimmed = command.trim();
   if (trimmed === "codex") {
-    return { command: "codex", args: ["exec", "--ask-for-approval", "never", "-"], shell: false };
+    return { command: "codex", args: ["--ask-for-approval", "never", "exec", "-"], shell: false };
   }
   if (trimmed === "claude") {
     return { command: "claude", args: ["--print"], shell: false };
