@@ -291,7 +291,7 @@ If agent.command is set, `llm-wiki ingest` executes that command from the vault 
 
 Built-in command shorthands:
 
-- `"codex"` runs `codex --ask-for-approval never exec -`
+- `"codex"` runs `codex --ask-for-approval never --sandbox workspace-write exec -`
 - `"claude"` runs `claude --print`
 
 Custom commands are executed as shell commands and must be non-interactive commands that read the prompt from stdin.
