@@ -34,3 +34,23 @@ export async function getChangedFiles(root: string): Promise<string[]> {
     .map((line) => line.slice(3).replace(/^"|"$/g, ""))
     .sort();
 }
+
+export async function commitVaultManagedChanges(root: string, message: string): Promise<boolean> {
+  const managedPaths = [".llm-wiki", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "schema", "raw", "wiki"];
+  const existingManagedPaths = (await Promise.all(managedPaths.map(async (path) => await exists(join(root, path)) ? path : undefined)))
+    .filter((path): path is string => Boolean(path));
+  if (existingManagedPaths.length === 0) {
+    return false;
+  }
+  await execFileAsync("git", ["add", ...existingManagedPaths], { cwd: root });
+  const { stdout } = await execFileAsync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: root });
+  const stagedChanges = stdout
+    .split("\n")
+    .filter(Boolean)
+    .some((line) => line[0] !== "?" && line[0] !== " ");
+  if (!stagedChanges) {
+    return false;
+  }
+  await execFileAsync("git", ["-c", "commit.gpgsign=false", "commit", "-m", message], { cwd: root });
+  return true;
+}

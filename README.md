@@ -82,7 +82,7 @@ llm-wiki publish
 The defaults are:
 
 - `init` uses the current directory.
-- `ingest` uses git changed/untracked `raw/**/*.md` files.
+- `ingest` uses git changed/untracked `raw/**/*.md` files, then commits successful ingest changes.
 - `lint` uses changed-scope lint when the git worktree is dirty, otherwise full lint.
 - `publish` reads `publish.out` from `.llm-wiki/config.json`.
 
@@ -287,7 +287,9 @@ For Claude:
 }
 ```
 
-If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits successfully, the CLI runs changed-scope lint and prints the lint summary.
+If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits successfully, the CLI runs changed-scope lint and prints the lint summary. If lint has no errors, the CLI commits the vault-managed paths with a message like `ingest raw sources: raw/general/articles/foo.md`.
+
+The automatic commit stages only `.llm-wiki/`, `AGENT*.md`, `schema/`, `raw/`, and `wiki/`. Files outside the vault-managed paths are left alone.
 
 Built-in command shorthands:
 

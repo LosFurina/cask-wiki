@@ -7,7 +7,7 @@ import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
-import { getChangedFiles } from "./git.js";
+import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
 
 export interface CliResult {
@@ -127,9 +127,12 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
       }
       return result.prompt;
     }).filter(Boolean).join("\n");
+    const committed = lintErrors.length === 0
+      ? await commitVaultManagedChanges(root, `ingest raw sources: ${rawTargets.join(", ")}`)
+      : false;
     return {
       exitCode: lintErrors.length > 0 ? 1 : 0,
-      stdout: `${stdout}\nLint warnings: ${lintWarnings.length}\nLint errors: ${lintErrors.length}\n`,
+      stdout: `${stdout}\nLint warnings: ${lintWarnings.length}\nLint errors: ${lintErrors.length}\n${committed ? "Committed ingest changes.\n" : ""}`,
       stderr: results
         .map((result) => result.mode === "executed" ? result.output.stderr : "")
         .filter(Boolean)

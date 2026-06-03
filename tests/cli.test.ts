@@ -134,6 +134,94 @@ title: "Broken"
     expect(result.stdout).toContain("Lint warnings");
   });
 
+  it("commits successful ingest changes so changed detection has a clean baseline", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
+    await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
+    await execFileAsync("git", ["config", "commit.gpgsign", "false"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    const runner: AgentRunner = {
+      run: async () => {
+        await mkdir(join(root, "wiki/general/sources"), { recursive: true });
+        await writeFile(join(root, "wiki/general/sources/new.md"), `---
+type: source
+domain: [general]
+title: "New"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/new.md
+source_count: 1
+related: []
+tags: []
+status: active
+confidence: medium
+published: false
+visibility: private
+---
+# New
+`, "utf8");
+        return { exitCode: 0, stdout: "agent ok", stderr: "" };
+      }
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
+    const { stdout: status } = await execFileAsync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: root });
+    const { stdout: log } = await execFileAsync("git", ["log", "--oneline", "-1"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(status).toBe("");
+    expect(log).toContain("ingest raw sources");
+    expect(result.stdout).toContain("Committed ingest changes");
+  });
+
+  it("does not auto-commit files outside the vault-managed paths", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
+    await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
+    await execFileAsync("git", ["config", "commit.gpgsign", "false"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    await writeFile(join(root, "scratch.txt"), "do not commit", "utf8");
+    const runner: AgentRunner = {
+      run: async () => {
+        await mkdir(join(root, "wiki/general/sources"), { recursive: true });
+        await writeFile(join(root, "wiki/general/sources/new.md"), `---
+type: source
+domain: [general]
+title: "New"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/new.md
+source_count: 1
+related: []
+tags: []
+status: active
+confidence: medium
+published: false
+visibility: private
+---
+# New
+`, "utf8");
+        return { exitCode: 0, stdout: "agent ok", stderr: "" };
+      }
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
+    const { stdout: status } = await execFileAsync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(status.trim()).toBe("?? scratch.txt");
+  });
+
   it("fails ingest when the configured agent exits unsuccessfully", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
