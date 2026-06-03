@@ -1,0 +1,59 @@
+import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { describe, expect, it } from "vitest";
+import { initVault } from "../src/init.js";
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+describe("initVault", () => {
+  it("creates a default general-domain vault structure", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+
+    await initVault(root);
+
+    const expectedPaths = [
+      "raw/general/articles",
+      "raw/general/papers",
+      "raw/general/transcripts",
+      "raw/general/data",
+      "raw/general/assets",
+      "wiki/general/sources",
+      "wiki/general/concepts",
+      "wiki/general/entities",
+      "wiki/general/comparisons",
+      "wiki/general/maps",
+      "wiki/maps",
+      "schema",
+      "templates",
+      ".llm-wiki",
+      "AGENT.md",
+      "AGENT-schema.md",
+      "AGENT-workflows.md",
+      "wiki/index.md",
+      "wiki/log.md",
+      "wiki/hot.md"
+    ];
+
+    for (const relativePath of expectedPaths) {
+      expect(await exists(join(root, relativePath)), relativePath).toBe(true);
+    }
+  });
+
+  it("does not overwrite existing files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+    const agentPath = join(root, "AGENT.md");
+    await writeFile(agentPath, "custom rules", "utf8");
+
+    await initVault(root);
+
+    await expect(readFile(agentPath, "utf8")).resolves.toBe("custom rules");
+  });
+});
