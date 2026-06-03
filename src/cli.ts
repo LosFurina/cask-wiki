@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { access } from "node:fs/promises";
+import { join } from "node:path";
 import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
@@ -16,12 +18,35 @@ export interface CliOptions {
   cwd?: string;
 }
 
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function looksLikeCodeProject(path: string): Promise<boolean> {
+  const projectMarkers = ["package.json", "Cargo.toml", "pyproject.toml", "go.mod", "src", "tests"];
+  const matches = await Promise.all(projectMarkers.map((marker) => exists(join(path, marker))));
+  return matches.filter(Boolean).length >= 2;
+}
+
 export async function runCli(args: string[], options: CliOptions = {}): Promise<CliResult> {
   const [command, ...rest] = args;
   const cwd = options.cwd ?? process.cwd();
 
   if (command === "init") {
-    const [root = cwd] = rest;
+    const [explicitRoot] = rest;
+    const root = explicitRoot ?? cwd;
+    if (!explicitRoot && await looksLikeCodeProject(root) && !(await exists(join(root, ".llm-wiki/config.json")))) {
+      return {
+        exitCode: 1,
+        stdout: "",
+        stderr: "Refusing to initialize a vault in an existing project directory. Choose an explicit vault path, for example: llm-wiki init ./my-wiki"
+      };
+    }
     await initVault(root);
     return { exitCode: 0, stdout: `Initialized vault at ${root}\n`, stderr: "" };
   }

@@ -39,6 +39,19 @@ describe("runCli", () => {
     expect(await exists(join(root, ".llm-wiki/config.json"))).toBe(true);
   });
 
+  it("refuses default init in an existing code project", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "app" }), "utf8");
+    await mkdir(join(root, "src"), { recursive: true });
+
+    const result = await runCli(["init"], { cwd: root });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Refusing to initialize a vault in an existing project directory");
+    expect(result.stderr).toContain("llm-wiki init ./my-wiki");
+    expect(await exists(join(root, "wiki/index.md"))).toBe(false);
+  });
+
   it("defaults lint to changed mode when the git worktree is dirty", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });

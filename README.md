@@ -18,25 +18,28 @@ npm run build
 For local development, run the built CLI directly:
 
 ```bash
-node dist/src/cli.js init
+node dist/src/cli.js init ./my-wiki
 ```
 
 Or link it globally:
 
 ```bash
 npm link
-llm-wiki init
+llm-wiki init ./my-wiki
 ```
 
 ## Quick Start
 
-Create a vault in the current directory:
+Create a vault:
 
 ```bash
-llm-wiki init
+llm-wiki init ./my-wiki
+cd my-wiki
 ```
 
 This creates the vault structure, initializes `git` if needed, and writes `.llm-wiki/config.json`.
+
+`llm-wiki init` with no path is only for an empty directory that you want to become a vault. If the current directory looks like an existing code project, the CLI refuses to initialize there and asks for an explicit vault path.
 
 Add a source:
 
@@ -86,6 +89,7 @@ The defaults are:
 Arguments exist only as escape hatches:
 
 ```bash
+llm-wiki init ./my-wiki
 llm-wiki init /path/to/vault
 llm-wiki ingest raw/general/articles/foo.md
 llm-wiki lint --full

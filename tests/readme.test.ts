@@ -16,5 +16,6 @@ describe("README", () => {
     expect(readme).toContain("Astro");
     expect(readme).toContain("raw/ai/articles");
     expect(readme).toContain("wiki/ai/");
+    expect(readme).toContain("llm-wiki init ./my-wiki");
   });
 });
