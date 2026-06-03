@@ -1,0 +1,66 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { prepareIngestTask, runIngestTask, type AgentRunner } from "../src/agent.js";
+
+async function makeVault(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "llm-wiki-agent-"));
+  await mkdir(join(root, "raw/general/articles"), { recursive: true });
+  await mkdir(join(root, ".llm-wiki"), { recursive: true });
+  await writeFile(join(root, "AGENT.md"), "# Agent Rules", "utf8");
+  await writeFile(join(root, "AGENT-workflows.md"), "# Workflows", "utf8");
+  await writeFile(join(root, "raw/general/articles/rag.md"), "# RAG Raw", "utf8");
+  return root;
+}
+
+describe("agent ingest task boundary", () => {
+  it("prepares an ingest prompt for a raw file", async () => {
+    const root = await makeVault();
+
+    const task = await prepareIngestTask(root, "raw/general/articles/rag.md");
+
+    expect(task.prompt).toContain("raw/general/articles/rag.md");
+    expect(task.prompt).toContain("Treat raw/ as read-only");
+    expect(task.prompt).toContain("Write updates only under wiki/");
+    expect(task.prompt).toContain("Run llm-wiki lint after changes");
+  });
+
+  it("rejects missing raw files", async () => {
+    const root = await makeVault();
+
+    await expect(prepareIngestTask(root, "raw/general/articles/missing.md")).rejects.toThrow("Raw file not found");
+  });
+
+  it("returns a dry-run prompt when no agent command is configured", async () => {
+    const root = await makeVault();
+
+    const result = await runIngestTask(root, "raw/general/articles/rag.md");
+
+    expect(result.mode).toBe("dry-run");
+    expect(result.prompt).toContain("raw/general/articles/rag.md");
+  });
+
+  it("passes configured command and prompt to the runner", async () => {
+    const root = await makeVault();
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    const calls: Array<{ command: string; prompt: string; cwd: string }> = [];
+    const runner: AgentRunner = {
+      run: async (input) => {
+        calls.push(input);
+        return { exitCode: 0, stdout: "ok", stderr: "" };
+      }
+    };
+
+    const result = await runIngestTask(root, "raw/general/articles/rag.md", runner);
+
+    expect(result.mode).toBe("executed");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].command).toBe("codex");
+    expect(calls[0].cwd).toBe(root);
+    expect(calls[0].prompt).toContain("raw/general/articles/rag.md");
+  });
+});
