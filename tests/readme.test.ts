@@ -21,6 +21,7 @@ describe("README", () => {
     expect(readme).toContain("AGENT-writing.md");
     expect(readme).toContain("\"command\": \"codex\"");
     expect(readme).toContain("\"command\": \"claude\"");
-    expect(readme).toContain("Current v1 behavior");
+    expect(readme).toContain("If agent.command is set");
+    expect(readme).toContain("If agent.command is not set");
   });
 });

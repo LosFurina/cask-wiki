@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { runCli, shouldRunMain } from "../src/cli.js";
+import type { AgentRunner } from "../src/agent.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -106,6 +107,44 @@ title: "Broken"
     expect(result.stdout).toContain("raw/ai/articles/model.md");
     expect(result.stdout).toContain("Detected domain: ai");
     expect(await exists(join(root, "wiki/ai/sources"))).toBe(true);
+  });
+
+  it("executes configured agent and runs lint after ingest", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    const calls: Array<{ command: string; prompt: string; cwd: string }> = [];
+    const runner: AgentRunner = {
+      run: async (input) => {
+        calls.push(input);
+        return { exitCode: 0, stdout: "agent ok", stderr: "" };
+      }
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
+
+    expect(result.exitCode).toBe(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].command).toBe("codex");
+    expect(calls[0].prompt).toContain("raw/general/articles/new.md");
+    expect(result.stdout).toContain("agent ok");
+    expect(result.stdout).toContain("Lint warnings");
+  });
+
+  it("explains dry-run ingest when no agent command is configured", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+
+    const result = await runCli(["ingest"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("No agent command configured");
+    expect(result.stdout).toContain("\"agent\": { \"command\": \"codex\" }");
+    expect(result.stdout).toContain("raw/general/articles/new.md");
   });
 
   it("defaults publish output from vault config", async () => {

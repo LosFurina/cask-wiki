@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
-import { discoverRawIngestTargets, runIngestTask } from "./agent.js";
+import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
 import { getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
 
@@ -18,6 +18,7 @@ export interface CliResult {
 
 export interface CliOptions {
   cwd?: string;
+  agentRunner?: AgentRunner;
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -92,8 +93,37 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
     if (rawTargets.length === 0) {
       return { exitCode: 0, stdout: "No changed raw markdown files to ingest.\n", stderr: "" };
     }
-    const results = await Promise.all(rawTargets.map((rawPath) => runIngestTask(root, rawPath)));
-    return { exitCode: 0, stdout: results.map((result) => result.prompt).join("\n---\n"), stderr: "" };
+    const runner = options.agentRunner ?? new ShellAgentRunner();
+    const results = await Promise.all(rawTargets.map((rawPath) => runIngestTask(root, rawPath, runner)));
+    const dryRunResults = results.filter((result) => result.mode === "dry-run");
+    if (dryRunResults.length > 0) {
+      return {
+        exitCode: 0,
+        stdout: `No agent command configured. Copy the prompt below into your agent, or set .llm-wiki/config.json, for example:\n{ "agent": { "command": "codex" } }\n\n${dryRunResults.map((result) => result.prompt).join("\n---\n")}`,
+        stderr: ""
+      };
+    }
+
+    const lintDiagnostics = await lintVault(root, {
+      mode: "changed",
+      changedFiles: await getChangedFiles(root)
+    });
+    const lintErrors = lintDiagnostics.filter((diagnostic) => diagnostic.severity === "error");
+    const lintWarnings = lintDiagnostics.filter((diagnostic) => diagnostic.severity === "warning");
+    const stdout = results.map((result) => {
+      if (result.mode === "executed") {
+        return result.output.stdout.trim();
+      }
+      return result.prompt;
+    }).filter(Boolean).join("\n");
+    return {
+      exitCode: lintErrors.length > 0 ? 1 : 0,
+      stdout: `${stdout}\nLint warnings: ${lintWarnings.length}\nLint errors: ${lintErrors.length}\n`,
+      stderr: results
+        .map((result) => result.mode === "executed" ? result.output.stderr : "")
+        .filter(Boolean)
+        .join("\n")
+    };
   }
 
   return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest> ..." };

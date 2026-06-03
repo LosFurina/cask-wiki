@@ -259,7 +259,7 @@ into Astro routes:
 
 ## Agent Boundary
 
-`llm-wiki ingest` currently prepares the prompt for an external agent. It does not require WorkBuddy, direct API keys, or built-in model providers.
+`llm-wiki ingest` prepares the prompt for an external agent. It does not require WorkBuddy, direct API keys, or built-in model providers.
 
 The CLI owns the vault contract and prompt generation. The user chooses the agent: Codex, Claude, Cursor, Gemini CLI, or another local/remote agent.
 
@@ -287,7 +287,9 @@ For Claude:
 }
 ```
 
-Current v1 behavior: `llm-wiki ingest` prints the generated task prompt. The `agent.command` field documents which external agent should run the task and is the configuration point for the upcoming automatic execution mode.
+If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits, the CLI runs changed-scope lint and prints the lint summary.
+
+If agent.command is not set, `llm-wiki ingest` runs in dry-run mode: it prints a setup hint and the generated task prompt so you can paste it into your chosen agent manually.
 
 The generated prompt asks the agent to load:
 

@@ -1,4 +1,5 @@
 import { access, readFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { ensureDomainStructure } from "./init.js";
 
@@ -31,6 +32,30 @@ interface Config {
   agent?: {
     command?: string;
   };
+}
+
+export class ShellAgentRunner implements AgentRunner {
+  async run(input: AgentRunInput): Promise<AgentRunOutput> {
+    return new Promise((resolve) => {
+      const child = spawn(input.command, [], {
+        cwd: input.cwd,
+        stdio: ["pipe", "pipe", "pipe"],
+        shell: true
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk) => {
+        stdout += String(chunk);
+      });
+      child.stderr.on("data", (chunk) => {
+        stderr += String(chunk);
+      });
+      child.on("close", (code) => {
+        resolve({ exitCode: code ?? 1, stdout, stderr });
+      });
+      child.stdin.end(input.prompt);
+    });
+  }
 }
 
 export function discoverRawIngestTargets(changedFiles: string[]): string[] {
