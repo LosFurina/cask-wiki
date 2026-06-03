@@ -287,7 +287,14 @@ For Claude:
 }
 ```
 
-If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits, the CLI runs changed-scope lint and prints the lint summary.
+If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits successfully, the CLI runs changed-scope lint and prints the lint summary.
+
+Built-in command shorthands:
+
+- `"codex"` runs `codex exec -`
+- `"claude"` runs `claude --print`
+
+Custom commands are executed as shell commands and must be non-interactive commands that read the prompt from stdin.
 
 If agent.command is not set, `llm-wiki ingest` runs in dry-run mode: it prints a setup hint and the generated task prompt so you can paste it into your chosen agent manually.
 

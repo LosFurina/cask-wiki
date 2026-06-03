@@ -24,6 +24,12 @@ export interface AgentRunner {
   run(input: AgentRunInput): Promise<AgentRunOutput>;
 }
 
+export interface AgentInvocation {
+  command: string;
+  args: string[];
+  shell: boolean;
+}
+
 type IngestResult =
   | { mode: "dry-run"; prompt: string }
   | { mode: "executed"; prompt: string; output: AgentRunOutput };
@@ -34,13 +40,25 @@ interface Config {
   };
 }
 
+export function resolveAgentInvocation(command: string): AgentInvocation {
+  const trimmed = command.trim();
+  if (trimmed === "codex") {
+    return { command: "codex", args: ["exec", "-"], shell: false };
+  }
+  if (trimmed === "claude") {
+    return { command: "claude", args: ["--print"], shell: false };
+  }
+  return { command: trimmed, args: [], shell: true };
+}
+
 export class ShellAgentRunner implements AgentRunner {
   async run(input: AgentRunInput): Promise<AgentRunOutput> {
     return new Promise((resolve) => {
-      const child = spawn(input.command, [], {
+      const invocation = resolveAgentInvocation(input.command);
+      const child = spawn(invocation.command, invocation.args, {
         cwd: input.cwd,
         stdio: ["pipe", "pipe", "pipe"],
-        shell: true
+        shell: invocation.shell
       });
       let stdout = "";
       let stderr = "";

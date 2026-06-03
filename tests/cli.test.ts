@@ -134,6 +134,25 @@ title: "Broken"
     expect(result.stdout).toContain("Lint warnings");
   });
 
+  it("fails ingest when the configured agent exits unsuccessfully", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    const runner: AgentRunner = {
+      run: async () => ({ exitCode: 2, stdout: "", stderr: "stdin is not a terminal" })
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stdout).not.toContain("Lint warnings");
+    expect(result.stderr).toContain("Agent command failed with exit code 2");
+    expect(result.stderr).toContain("stdin is not a terminal");
+  });
+
   it("explains dry-run ingest when no agent command is configured", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });

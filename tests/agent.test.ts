@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { discoverRawIngestTargets, domainFromRawPath, prepareIngestTask, runIngestTask, type AgentRunner } from "../src/agent.js";
+import { discoverRawIngestTargets, domainFromRawPath, prepareIngestTask, resolveAgentInvocation, runIngestTask, type AgentRunner } from "../src/agent.js";
 
 async function makeVault(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "llm-wiki-agent-"));
@@ -25,6 +25,27 @@ async function exists(path: string): Promise<boolean> {
 }
 
 describe("agent ingest task boundary", () => {
+  it("runs known interactive agents through non-interactive entrypoints", () => {
+    expect(resolveAgentInvocation("codex")).toEqual({
+      command: "codex",
+      args: ["exec", "-"],
+      shell: false
+    });
+    expect(resolveAgentInvocation("claude")).toEqual({
+      command: "claude",
+      args: ["--print"],
+      shell: false
+    });
+  });
+
+  it("keeps custom agent commands as shell commands that read stdin", () => {
+    expect(resolveAgentInvocation("custom-agent --flag")).toEqual({
+      command: "custom-agent --flag",
+      args: [],
+      shell: true
+    });
+  });
+
   it("discovers changed raw markdown files as ingest targets", () => {
     const targets = discoverRawIngestTargets([
       "raw/general/articles/a.md",

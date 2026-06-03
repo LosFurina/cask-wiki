@@ -103,6 +103,17 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
         stderr: ""
       };
     }
+    const failedResult = results.find((result) => result.mode === "executed" && result.output.exitCode !== 0);
+    if (failedResult?.mode === "executed") {
+      return {
+        exitCode: failedResult.output.exitCode,
+        stdout: failedResult.output.stdout,
+        stderr: [
+          `Agent command failed with exit code ${failedResult.output.exitCode}.`,
+          failedResult.output.stderr
+        ].filter(Boolean).join("\n")
+      };
+    }
 
     const lintDiagnostics = await lintVault(root, {
       mode: "changed",
