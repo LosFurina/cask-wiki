@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
@@ -97,6 +99,17 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest> ..." };
 }
 
+export function shouldRunMain(
+  modulePath: string,
+  invokedPath: string | undefined,
+  realpath: (path: string) => string = realpathSync
+): boolean {
+  if (!invokedPath) {
+    return false;
+  }
+  return realpath(modulePath) === realpath(invokedPath);
+}
+
 async function main(): Promise<void> {
   const result = await runCli(process.argv.slice(2));
   if (result.stdout) {
@@ -108,6 +121,6 @@ async function main(): Promise<void> {
   process.exitCode = result.exitCode;
 }
 
-if (process.argv[1]?.endsWith("cli.js") || process.argv[1]?.endsWith("cli.ts")) {
+if (shouldRunMain(fileURLToPath(import.meta.url), process.argv[1])) {
   void main();
 }

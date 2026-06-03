@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
-import { runCli } from "../src/cli.js";
+import { runCli, shouldRunMain } from "../src/cli.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -19,6 +19,14 @@ async function exists(path: string): Promise<boolean> {
 }
 
 describe("runCli", () => {
+  it("runs main when invoked through an npm link symlink", () => {
+    const modulePath = "/repo/dist/src/cli.js";
+    const binPath = "/node/bin/llm-wiki";
+    const realpath = (path: string) => path === binPath ? modulePath : path;
+
+    expect(shouldRunMain(modulePath, binPath, realpath)).toBe(true);
+  });
+
   it("runs init", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
 
