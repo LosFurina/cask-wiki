@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { ensureGitRepository } from "./git.js";
 
 const defaultDomain = "general";
 
@@ -60,11 +61,19 @@ title: "Session Hot Cache"
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "LLM Wiki Page"
 }
+`,
+  ".llm-wiki/config.json": `{
+  "vault": ".",
+  "domain": "general",
+  "agent": {},
+  "publish": {}
+}
 `
 };
 
 export async function initVault(root: string): Promise<void> {
   await mkdir(root, { recursive: true });
+  await ensureGitRepository(root);
 
   for (const directory of directories) {
     await mkdir(`${root}/${directory}`, { recursive: true });

@@ -10,14 +10,16 @@ export interface CliResult {
   stderr: string;
 }
 
-export async function runCli(args: string[]): Promise<CliResult> {
+export interface CliOptions {
+  cwd?: string;
+}
+
+export async function runCli(args: string[], options: CliOptions = {}): Promise<CliResult> {
   const [command, ...rest] = args;
+  const cwd = options.cwd ?? process.cwd();
 
   if (command === "init") {
-    const [root] = rest;
-    if (!root) {
-      return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki init <path>" };
-    }
+    const [root = cwd] = rest;
     await initVault(root);
     return { exitCode: 0, stdout: `Initialized vault at ${root}\n`, stderr: "" };
   }
