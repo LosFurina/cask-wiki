@@ -24,3 +24,13 @@ export async function ensureGitRepository(root: string): Promise<void> {
   }
   await execFileAsync("git", ["init"], { cwd: root });
 }
+
+export async function getChangedFiles(root: string): Promise<string[]> {
+  const { stdout } = await execFileAsync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: root });
+  return stdout
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter(Boolean)
+    .map((line) => line.slice(3).replace(/^"|"$/g, ""))
+    .sort();
+}

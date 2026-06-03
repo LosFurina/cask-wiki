@@ -3,6 +3,7 @@ import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
 import { runIngestTask } from "./agent.js";
+import { getChangedFiles } from "./git.js";
 
 export interface CliResult {
   exitCode: number;
@@ -25,8 +26,13 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   }
 
   if (command === "lint") {
-    const [root = process.cwd()] = rest;
-    const diagnostics = await lintVault(root);
+    const [first] = rest;
+    const full = rest.includes("--full");
+    const root = first && !first.startsWith("--") ? first : cwd;
+    const changedFiles = full ? [] : await getChangedFiles(root);
+    const diagnostics = !full && changedFiles.length > 0
+      ? await lintVault(root, { mode: "changed", changedFiles })
+      : await lintVault(root);
     const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
     return {
       exitCode: errors.length > 0 ? 1 : 0,

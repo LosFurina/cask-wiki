@@ -8,6 +8,11 @@ import { validateWikiPage } from "./schema.js";
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
 const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
 
+export interface LintOptions {
+  mode?: "full" | "changed";
+  changedFiles?: string[];
+}
+
 async function exists(path: string): Promise<boolean> {
   try {
     await access(path);
@@ -17,10 +22,13 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-export async function lintVault(root: string): Promise<Diagnostic[]> {
+export async function lintVault(root: string, options: LintOptions = {}): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
   const referencedSources = new Set<string>();
-  const wikiFiles = await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
+  const changedFileSet = new Set(options.changedFiles ?? []);
+  const wikiFiles = options.mode === "changed"
+    ? [...changedFileSet].filter((path) => path.startsWith("wiki/") && path.endsWith(".md"))
+    : await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
 
   for (const wikiPath of wikiFiles) {
     if (managementPages.has(wikiPath)) {
@@ -70,7 +78,9 @@ export async function lintVault(root: string): Promise<Diagnostic[]> {
     }
   }
 
-  const rawFiles = await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
+  const rawFiles = options.mode === "changed"
+    ? [...changedFileSet].filter((path) => path.startsWith("raw/") && path.endsWith(".md"))
+    : await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
   for (const rawPath of rawFiles) {
     if (!referencedSources.has(rawPath)) {
       diagnostics.push({

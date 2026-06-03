@@ -89,4 +89,21 @@ describe("lintVault", () => {
       path: "raw/general/articles/unprocessed.md"
     });
   });
+
+  it("changed lint ignores unrelated wiki pages outside the changed set", async () => {
+    const root = await makeVault();
+    await writeFile(join(root, "wiki/general/concepts/broken.md"), `---
+title: "Broken"
+---
+`, "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# Raw", "utf8");
+
+    const diagnostics = await lintVault(root, {
+      mode: "changed",
+      changedFiles: ["raw/general/articles/new.md"]
+    });
+
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).not.toContain("schema.invalid");
+    expect(diagnostics.map((diagnostic) => diagnostic.code)).toContain("raw.uningested");
+  });
 });
