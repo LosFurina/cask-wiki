@@ -19,5 +19,8 @@ describe("README", () => {
     expect(readme).toContain("llm-wiki init ./my-wiki");
     expect(readme).toContain("Codex, Claude, Cursor, Gemini CLI");
     expect(readme).toContain("AGENT-writing.md");
+    expect(readme).toContain("\"command\": \"codex\"");
+    expect(readme).toContain("\"command\": \"claude\"");
+    expect(readme).toContain("Current v1 behavior");
   });
 });

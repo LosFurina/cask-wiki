@@ -263,6 +263,32 @@ into Astro routes:
 
 The CLI owns the vault contract and prompt generation. The user chooses the agent: Codex, Claude, Cursor, Gemini CLI, or another local/remote agent.
 
+### Agent config
+
+Edit `.llm-wiki/config.json` to record the intended external agent command.
+
+For Codex:
+
+```json
+{
+  "agent": {
+    "command": "codex"
+  }
+}
+```
+
+For Claude:
+
+```json
+{
+  "agent": {
+    "command": "claude"
+  }
+}
+```
+
+Current v1 behavior: `llm-wiki ingest` prints the generated task prompt. The `agent.command` field documents which external agent should run the task and is the configuration point for the upcoming automatic execution mode.
+
 The generated prompt asks the agent to load:
 
 ```text
