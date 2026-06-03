@@ -3,22 +3,27 @@ import { ensureGitRepository } from "./git.js";
 
 const defaultDomain = "general";
 
-const directories = [
-  `raw/${defaultDomain}/articles`,
-  `raw/${defaultDomain}/papers`,
-  `raw/${defaultDomain}/transcripts`,
-  `raw/${defaultDomain}/data`,
-  `raw/${defaultDomain}/assets`,
-  `wiki/${defaultDomain}/sources`,
-  `wiki/${defaultDomain}/concepts`,
-  `wiki/${defaultDomain}/entities`,
-  `wiki/${defaultDomain}/comparisons`,
-  `wiki/${defaultDomain}/maps`,
+const sharedDirectories = [
   "wiki/maps",
   "schema",
   "templates",
   ".llm-wiki"
 ];
+
+function domainDirectories(domain: string): string[] {
+  return [
+    `raw/${domain}/articles`,
+    `raw/${domain}/papers`,
+    `raw/${domain}/transcripts`,
+    `raw/${domain}/data`,
+    `raw/${domain}/assets`,
+    `wiki/${domain}/sources`,
+    `wiki/${domain}/concepts`,
+    `wiki/${domain}/entities`,
+    `wiki/${domain}/comparisons`,
+    `wiki/${domain}/maps`
+  ];
+}
 
 const files: Record<string, string> = {
   "AGENT.md": `# LLM Wiki Agent
@@ -71,13 +76,20 @@ title: "Session Hot Cache"
 `
 };
 
+export async function ensureDomainStructure(root: string, domain: string): Promise<void> {
+  for (const directory of domainDirectories(domain)) {
+    await mkdir(`${root}/${directory}`, { recursive: true });
+  }
+}
+
 export async function initVault(root: string): Promise<void> {
   await mkdir(root, { recursive: true });
   await ensureGitRepository(root);
 
-  for (const directory of directories) {
+  for (const directory of sharedDirectories) {
     await mkdir(`${root}/${directory}`, { recursive: true });
   }
+  await ensureDomainStructure(root, defaultDomain);
 
   for (const [path, content] of Object.entries(files)) {
     await writeFile(`${root}/${path}`, content, { encoding: "utf8", flag: "wx" }).catch((error: unknown) => {

@@ -1,5 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { ensureDomainStructure } from "./init.js";
 
 export interface AgentTask {
   rawPath: string;
@@ -38,6 +39,11 @@ export function discoverRawIngestTargets(changedFiles: string[]): string[] {
     .sort();
 }
 
+export function domainFromRawPath(rawPath: string): string {
+  const [, domain] = rawPath.split("/");
+  return domain || "general";
+}
+
 async function exists(path: string): Promise<boolean> {
   try {
     await access(path);
@@ -59,6 +65,8 @@ export async function prepareIngestTask(root: string, rawPath: string): Promise<
   if (!(await exists(join(root, rawPath)))) {
     throw new Error(`Raw file not found: ${rawPath}`);
   }
+  const domain = domainFromRawPath(rawPath);
+  await ensureDomainStructure(root, domain);
 
   return {
     rawPath,
@@ -73,9 +81,13 @@ Load these project rules before editing:
 Ingest this raw file:
 ${rawPath}
 
+Detected domain: ${domain}
+
 Rules:
 - Treat raw/ as read-only. Do not modify, rename, or delete raw files.
 - Write updates only under wiki/.
+- Write domain pages under wiki/${domain}/.
+- Use frontmatter domain: [${domain}] unless the source is clearly cross-domain.
 - Keep factual claims traceable to raw/ sources.
 - Preserve human editorial notes when updating wiki pages.
 - Run llm-wiki lint after changes and fix any errors.

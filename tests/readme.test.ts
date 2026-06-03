@@ -14,5 +14,7 @@ describe("README", () => {
     expect(readme).toContain("git");
     expect(readme).toContain("publish.out");
     expect(readme).toContain("Astro");
+    expect(readme).toContain("raw/ai/articles");
+    expect(readme).toContain("wiki/ai/");
   });
 });

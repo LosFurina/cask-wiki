@@ -90,6 +90,21 @@ describe("lintVault", () => {
     });
   });
 
+  it("reports raw domains that do not have matching wiki domain directories", async () => {
+    const root = await makeVault();
+    await mkdir(join(root, "raw/ai/articles"), { recursive: true });
+    await writeFile(join(root, "raw/ai/articles/model.md"), "# Raw", "utf8");
+
+    const diagnostics = await lintVault(root);
+
+    expect(diagnostics).toContainEqual({
+      severity: "warning",
+      code: "domain.wiki_missing",
+      message: "raw domain has no matching wiki domain directory: ai",
+      path: "raw/ai"
+    });
+  });
+
   it("changed lint ignores unrelated wiki pages outside the changed set", async () => {
     const root = await makeVault();
     await writeFile(join(root, "wiki/general/concepts/broken.md"), `---

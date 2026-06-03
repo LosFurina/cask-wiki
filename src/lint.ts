@@ -81,6 +81,22 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
   const rawFiles = options.mode === "changed"
     ? [...changedFileSet].filter((path) => path.startsWith("raw/") && path.endsWith(".md"))
     : await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
+  const rawDomains = new Set(
+    rawFiles
+      .map((path) => path.split("/")[1])
+      .filter((domain): domain is string => Boolean(domain))
+  );
+  for (const domain of rawDomains) {
+    if (!(await exists(join(root, "wiki", domain)))) {
+      diagnostics.push({
+        severity: "warning",
+        code: "domain.wiki_missing",
+        message: `raw domain has no matching wiki domain directory: ${domain}`,
+        path: `raw/${domain}`
+      });
+    }
+  }
+
   for (const rawPath of rawFiles) {
     if (!referencedSources.has(rawPath)) {
       diagnostics.push({

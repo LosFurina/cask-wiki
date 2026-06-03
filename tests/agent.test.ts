@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,15 @@ async function makeVault(): Promise<string> {
   await writeFile(join(root, "AGENT-workflows.md"), "# Workflows", "utf8");
   await writeFile(join(root, "raw/general/articles/rag.md"), "# RAG Raw", "utf8");
   return root;
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 describe("agent ingest task boundary", () => {
@@ -35,6 +44,19 @@ describe("agent ingest task boundary", () => {
     expect(task.prompt).toContain("Treat raw/ as read-only");
     expect(task.prompt).toContain("Write updates only under wiki/");
     expect(task.prompt).toContain("Run llm-wiki lint after changes");
+  });
+
+  it("infers a non-general domain from the raw path and ensures wiki directories", async () => {
+    const root = await makeVault();
+    await mkdir(join(root, "raw/ai/articles"), { recursive: true });
+    await writeFile(join(root, "raw/ai/articles/model.md"), "# Model Raw", "utf8");
+
+    const task = await prepareIngestTask(root, "raw/ai/articles/model.md");
+
+    expect(task.prompt).toContain("Detected domain: ai");
+    expect(task.prompt).toContain("Write domain pages under wiki/ai/");
+    expect(await exists(join(root, "wiki/ai/sources"))).toBe(true);
+    expect(await exists(join(root, "wiki/ai/concepts"))).toBe(true);
   });
 
   it("rejects missing raw files", async () => {

@@ -92,6 +92,38 @@ llm-wiki lint --full
 llm-wiki publish --out ../site/src/content
 ```
 
+## Domains
+
+Domains are path-based. A raw file under `raw/<domain>/...` belongs to that domain by default.
+
+Example:
+
+```bash
+mkdir -p raw/ai/articles
+cp ~/Downloads/model-notes.md raw/ai/articles/model-notes.md
+
+llm-wiki ingest
+```
+
+The ingest prompt will detect `ai` from `raw/ai/articles/model-notes.md`, create the matching `wiki/ai/` directories if needed, and tell the agent to write domain pages under `wiki/ai/`.
+
+The expected domain structure is:
+
+```text
+raw/ai/articles/
+raw/ai/papers/
+raw/ai/transcripts/
+raw/ai/data/
+raw/ai/assets/
+wiki/ai/sources/
+wiki/ai/concepts/
+wiki/ai/entities/
+wiki/ai/comparisons/
+wiki/ai/maps/
+```
+
+`llm-wiki lint` warns when a `raw/<domain>` exists without a matching `wiki/<domain>` directory.
+
 ## Vault Layout
 
 ```text

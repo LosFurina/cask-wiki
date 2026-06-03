@@ -73,6 +73,20 @@ title: "Broken"
     expect(result.stdout).toContain("Treat raw/ as read-only");
   });
 
+  it("defaults ingest supports non-general raw domains", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await mkdir(join(root, "raw/ai/articles"), { recursive: true });
+    await writeFile(join(root, "raw/ai/articles/model.md"), "# Model raw", "utf8");
+
+    const result = await runCli(["ingest"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("raw/ai/articles/model.md");
+    expect(result.stdout).toContain("Detected domain: ai");
+    expect(await exists(join(root, "wiki/ai/sources"))).toBe(true);
+  });
+
   it("defaults publish output from vault config", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));

@@ -2,7 +2,7 @@ import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { initVault } from "../src/init.js";
+import { ensureDomainStructure, initVault } from "../src/init.js";
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -55,5 +55,28 @@ describe("initVault", () => {
     await initVault(root);
 
     await expect(readFile(agentPath, "utf8")).resolves.toBe("custom rules");
+  });
+
+  it("creates raw and wiki directories for an additional domain", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+
+    await ensureDomainStructure(root, "ai");
+
+    const expectedPaths = [
+      "raw/ai/articles",
+      "raw/ai/papers",
+      "raw/ai/transcripts",
+      "raw/ai/data",
+      "raw/ai/assets",
+      "wiki/ai/sources",
+      "wiki/ai/concepts",
+      "wiki/ai/entities",
+      "wiki/ai/comparisons",
+      "wiki/ai/maps"
+    ];
+
+    for (const relativePath of expectedPaths) {
+      expect(await exists(join(root, relativePath)), relativePath).toBe(true);
+    }
   });
 });
