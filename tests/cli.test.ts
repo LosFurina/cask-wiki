@@ -1,4 +1,4 @@
-import { mkdtemp, stat } from "node:fs/promises";
+import { mkdtemp, readFile, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -71,5 +71,52 @@ title: "Broken"
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("raw/general/articles/new.md");
     expect(result.stdout).toContain("Treat raw/ as read-only");
+  });
+
+  it("defaults publish output from vault config", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      vault: ".",
+      domain: "general",
+      agent: {},
+      publish: { out }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
+type: concept
+domain: [general]
+title: "RAG"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/rag.md
+source_count: 1
+related: []
+tags: [retrieval]
+status: active
+confidence: medium
+published: true
+visibility: public
+---
+# RAG
+`, "utf8");
+
+    const result = await runCli(["publish"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(await readFile(join(out, "wiki/rag.md"), "utf8")).toContain("# RAG");
+  });
+
+  it("explains missing publish output config", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["publish"], { cwd: root });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Missing publish.out");
   });
 });

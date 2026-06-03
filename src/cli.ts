@@ -4,6 +4,7 @@ import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask } from "./agent.js";
 import { getChangedFiles } from "./git.js";
+import { readConfig } from "./config.js";
 
 export interface CliResult {
   exitCode: number;
@@ -42,9 +43,13 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   }
 
   if (command === "publish") {
-    const [root, flag, out] = rest;
-    if (!root || flag !== "--out" || !out) {
-      return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki publish <vault> --out <dir>" };
+    const outFlagIndex = rest.indexOf("--out");
+    const explicitOut = outFlagIndex >= 0 ? rest[outFlagIndex + 1] : undefined;
+    const root = rest[0] && rest[0] !== "--out" ? rest[0] : cwd;
+    const config = await readConfig(root);
+    const out = explicitOut ?? config.publish?.out;
+    if (!out) {
+      return { exitCode: 1, stdout: "", stderr: "Missing publish.out in .llm-wiki/config.json" };
     }
     await publishVault(root, out);
     return { exitCode: 0, stdout: `Published vault to ${out}\n`, stderr: "" };
