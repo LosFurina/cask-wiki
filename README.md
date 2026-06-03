@@ -1,0 +1,254 @@
+# Karpathy LLM Wiki
+
+Local-first LLM Wiki CLI for turning saved raw sources into an Obsidian-friendly wiki and an Astro-publishable public knowledge site.
+
+The product model is simple:
+
+- `raw/` is the immutable source of truth. Humans add files here; agents should only read it.
+- `wiki/` is the compiled knowledge layer. Agents maintain it, humans can edit it.
+- `git` is the state machine. Changed raw files drive ingest, changed wiki files drive changed lint, and every agent edit is auditable.
+
+## Install
+
+```bash
+npm install
+npm run build
+```
+
+For local development, run the built CLI directly:
+
+```bash
+node dist/src/cli.js init
+```
+
+Or link it globally:
+
+```bash
+npm link
+llm-wiki init
+```
+
+## Quick Start
+
+Create a vault in the current directory:
+
+```bash
+llm-wiki init
+```
+
+This creates the vault structure, initializes `git` if needed, and writes `.llm-wiki/config.json`.
+
+Add a source:
+
+```bash
+mkdir -p raw/general/articles
+cp ~/Downloads/rag-notes.md raw/general/articles/rag-notes.md
+```
+
+Prepare ingest work for the changed raw files:
+
+```bash
+llm-wiki ingest
+```
+
+In v1, ingest generates the task prompt for a general agent such as Codex or Claude. The prompt tells the agent to read `raw/`, write only under `wiki/`, preserve human edits, and run lint after changes.
+
+Check the vault:
+
+```bash
+llm-wiki lint
+```
+
+Publish public pages to Astro:
+
+```bash
+llm-wiki publish
+```
+
+## Default Workflow
+
+Normal usage should not require arguments:
+
+```bash
+llm-wiki init
+llm-wiki ingest
+llm-wiki lint
+llm-wiki publish
+```
+
+The defaults are:
+
+- `init` uses the current directory.
+- `ingest` uses git changed/untracked `raw/**/*.md` files.
+- `lint` uses changed-scope lint when the git worktree is dirty, otherwise full lint.
+- `publish` reads `publish.out` from `.llm-wiki/config.json`.
+
+Arguments exist only as escape hatches:
+
+```bash
+llm-wiki init /path/to/vault
+llm-wiki ingest raw/general/articles/foo.md
+llm-wiki lint --full
+llm-wiki publish --out ../site/src/content
+```
+
+## Vault Layout
+
+```text
+.
+├── raw/
+│   └── general/
+│       ├── articles/
+│       ├── papers/
+│       ├── transcripts/
+│       ├── data/
+│       └── assets/
+├── wiki/
+│   ├── general/
+│   │   ├── sources/
+│   │   ├── concepts/
+│   │   ├── entities/
+│   │   ├── comparisons/
+│   │   └── maps/
+│   ├── index.md
+│   ├── log.md
+│   └── hot.md
+├── schema/
+├── templates/
+├── .llm-wiki/
+│   └── config.json
+├── AGENT.md
+├── AGENT-schema.md
+└── AGENT-workflows.md
+```
+
+## Page Schema
+
+Wiki knowledge pages use YAML frontmatter so the CLI, Obsidian, agents, and Astro can agree on structure.
+
+Example:
+
+```md
+---
+type: concept
+domain: [general]
+title: "RAG"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/rag-notes.md
+source_count: 1
+related: []
+tags: [retrieval]
+status: active
+confidence: medium
+published: true
+visibility: public
+---
+
+# RAG
+
+Source-backed summary.
+```
+
+Important fields:
+
+- `sources` must point to files under `raw/`.
+- `source_count` must match `sources.length`.
+- `published: true` plus `visibility: public` is required for Astro export.
+- `visibility: private` is never exported.
+
+## Lint
+
+`llm-wiki lint` is a safety gate, not busywork.
+
+When the git worktree is dirty, lint checks the changed scope:
+
+- changed wiki page schema
+- changed raw files that are not referenced by wiki pages
+- source paths
+- related paths
+- Obsidian `[[wikilink]]` targets
+
+When the worktree is clean, lint checks the whole vault.
+
+Force full lint:
+
+```bash
+llm-wiki lint --full
+```
+
+## Publish to Astro
+
+Configure the Astro content output once:
+
+```json
+{
+  "vault": ".",
+  "domain": "general",
+  "agent": {},
+  "publish": {
+    "out": "../my-astro-site/src/content"
+  }
+}
+```
+
+Then publish:
+
+```bash
+llm-wiki publish
+```
+
+The exporter writes:
+
+```text
+../my-astro-site/src/content/
+├── wiki/
+│   └── <slug>.md
+└── relations.json
+```
+
+It rewrites Obsidian wikilinks such as:
+
+```md
+[[wiki/general/concepts/llm-wiki.md]]
+```
+
+into Astro routes:
+
+```md
+[LLM Wiki](/wiki/llm-wiki/)
+```
+
+## Agent Boundary
+
+`llm-wiki ingest` currently prepares the prompt for an external agent. It does not yet require direct API keys or built-in model providers.
+
+The intended agent contract:
+
+- read `raw/`
+- do not modify `raw/`
+- write or update `wiki/`
+- preserve human editorial notes
+- keep factual claims traceable to raw sources
+- run `llm-wiki lint` after changes
+
+## Development
+
+Run tests:
+
+```bash
+npm test
+```
+
+Typecheck:
+
+```bash
+npm run typecheck
+```
+
+Build:
+
+```bash
+npm run build
+```
