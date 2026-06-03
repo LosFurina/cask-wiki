@@ -32,6 +32,12 @@ interface Config {
   };
 }
 
+export function discoverRawIngestTargets(changedFiles: string[]): string[] {
+  return changedFiles
+    .filter((path) => path.startsWith("raw/") && path.endsWith(".md"))
+    .sort();
+}
+
 async function exists(path: string): Promise<boolean> {
   try {
     await access(path);

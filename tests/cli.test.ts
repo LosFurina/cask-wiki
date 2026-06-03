@@ -60,4 +60,16 @@ title: "Broken"
     expect(result.stdout).toContain("raw.uningested");
     expect(result.stdout).not.toContain("schema.invalid");
   });
+
+  it("defaults ingest to changed raw files from git", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+
+    const result = await runCli(["ingest"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("raw/general/articles/new.md");
+    expect(result.stdout).toContain("Treat raw/ as read-only");
+  });
 });

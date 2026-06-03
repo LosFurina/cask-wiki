@@ -2,7 +2,7 @@
 import { initVault } from "./init.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
-import { runIngestTask } from "./agent.js";
+import { discoverRawIngestTargets, runIngestTask } from "./agent.js";
 import { getChangedFiles } from "./git.js";
 
 export interface CliResult {
@@ -51,12 +51,17 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   }
 
   if (command === "ingest") {
-    const [root, rawPath] = rest;
-    if (!root || !rawPath) {
-      return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki ingest <vault> <raw-path>" };
+    const [first, second] = rest;
+    const root = second ? first : cwd;
+    const explicitRawPath = second ?? first;
+    const rawTargets = explicitRawPath
+      ? [explicitRawPath]
+      : discoverRawIngestTargets(await getChangedFiles(root));
+    if (rawTargets.length === 0) {
+      return { exitCode: 0, stdout: "No changed raw markdown files to ingest.\n", stderr: "" };
     }
-    const result = await runIngestTask(root, rawPath);
-    return { exitCode: 0, stdout: result.prompt, stderr: "" };
+    const results = await Promise.all(rawTargets.map((rawPath) => runIngestTask(root, rawPath)));
+    return { exitCode: 0, stdout: results.map((result) => result.prompt).join("\n---\n"), stderr: "" };
   }
 
   return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest> ..." };
