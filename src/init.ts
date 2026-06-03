@@ -42,6 +42,16 @@ Wiki pages must follow the schema in schema/page.schema.json.
 
 Core workflows: ingest, query, lint, publish.
 `,
+  "AGENT-writing.md": `# AGENT-writing.md
+
+## Writing Rules
+
+1. Use concise, source-backed prose.
+2. Keep factual claims traceable to raw/ sources.
+3. Use Obsidian wikilinks for related wiki pages.
+4. Mark conflicts instead of deleting old conclusions.
+5. Preserve human editorial notes when updating pages.
+`,
   "wiki/index.md": `# Wiki Index
 
 ## General (\`general\`)

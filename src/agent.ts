@@ -75,11 +75,13 @@ export async function prepareIngestTask(root: string, rawPath: string): Promise<
     rawPath,
     prompt: `You are maintaining a local-first LLM Wiki.
 
-Load these project rules before editing:
-1. wiki/hot.md if it exists
-2. AGENT.md
-3. AGENT-workflows.md
-4. AGENT-schema.md when creating or updating wiki pages
+Before doing anything, load the vault context in this order:
+1. Read wiki/hot.md if it exists.
+2. Read AGENT.md.
+3. Read wiki/index.md.
+4. Read AGENT-workflows.md.
+5. Read AGENT-schema.md.
+6. Read AGENT-writing.md if it exists.
 
 Ingest this raw file:
 ${rawPath}
@@ -95,10 +97,28 @@ Rules:
 - Preserve human editorial notes when updating wiki pages.
 - Run llm-wiki lint after changes and fix any errors.
 
-Expected output:
-- source summary page
-- updated concept/entity/map pages when relevant
-- updated index/log/hot files when relevant
+Ingest workflow:
+1. Read the full raw document.
+2. Decide the domain from the path and content. The initial path-based domain is ${domain}; mark multiple domains only if the source is clearly cross-domain.
+3. Extract 2-3 core takeaways and notable claims for your own working context. In normal automatic mode, do not stop for confirmation.
+4. Create a source summary page under wiki/${domain}/sources/.
+5. Update or create entity pages under wiki/${domain}/entities/ when the source mentions people, organizations, products, models, tools, or datasets.
+6. Update or create concept pages under wiki/${domain}/concepts/ when the source defines or materially changes concepts, methods, patterns, or practices.
+7. Cross-domain check: scan existing wiki pages in other domains for related pages that should be linked or updated.
+8. Conflict handling: when the new source conflicts with existing wiki content, do not delete the old content. Add a blockquote marker using this form:
+   > ⚠️ **Conflict**: Source A says X, but source B says Y. Needs further verification.
+9. Update affected pages' related links using Obsidian wikilink paths.
+10. Update wiki/index.md with new or changed pages in the relevant domain section.
+11. Append to wiki/log.md with the raw path, created pages, updated pages, conflicts, and cross-domain updates.
+12. Update wiki/hot.md with a short session summary, active pages, unresolved questions, and latest operation.
+
+Final report:
+- raw file ingested
+- pages created
+- pages updated
+- conflicts found
+- cross-domain updates
+- lint result
 `
   };
 }

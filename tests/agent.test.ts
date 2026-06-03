@@ -52,6 +52,25 @@ describe("agent ingest task boundary", () => {
     expect(task.prompt).toContain("Run llm-wiki lint after changes");
   });
 
+  it("uses a generic agent workflow prompt based on the original ingest rules", async () => {
+    const root = await makeVault();
+
+    const task = await prepareIngestTask(root, "raw/general/articles/rag.md");
+
+    expect(task.prompt).toContain("Read wiki/hot.md if it exists");
+    expect(task.prompt).toContain("Read AGENT-writing.md if it exists");
+    expect(task.prompt).toContain("Read the full raw document");
+    expect(task.prompt).toContain("Create a source summary page under wiki/general/sources/");
+    expect(task.prompt).toContain("Update or create entity pages under wiki/general/entities/");
+    expect(task.prompt).toContain("Update or create concept pages under wiki/general/concepts/");
+    expect(task.prompt).toContain("Cross-domain check");
+    expect(task.prompt).toContain("> ⚠️ **Conflict**");
+    expect(task.prompt).toContain("Update wiki/index.md");
+    expect(task.prompt).toContain("Append to wiki/log.md");
+    expect(task.prompt).toContain("Update wiki/hot.md");
+    expect(task.prompt).not.toContain("WorkBuddy");
+  });
+
   it("infers a non-general domain from the raw path and ensures wiki directories", async () => {
     const root = await makeVault();
     await mkdir(join(root, "raw/ai/articles"), { recursive: true });

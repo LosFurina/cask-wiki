@@ -54,7 +54,7 @@ Prepare ingest work for the changed raw files:
 llm-wiki ingest
 ```
 
-In v1, ingest generates the task prompt for a general agent such as Codex or Claude. The prompt tells the agent to read `raw/`, write only under `wiki/`, preserve human edits, and run lint after changes.
+In v1, ingest generates a tool-agnostic task prompt for a general agent. You decide whether to run that task with Codex, Claude, Cursor, Gemini CLI, or another agent. The prompt tells the agent to read `raw/`, write only under `wiki/`, preserve human edits, follow the ingest workflow, and run lint after changes.
 
 Check the vault:
 
@@ -155,6 +155,7 @@ wiki/ai/maps/
 │   └── config.json
 ├── AGENT.md
 ├── AGENT-schema.md
+├── AGENT-writing.md
 └── AGENT-workflows.md
 ```
 
@@ -258,7 +259,22 @@ into Astro routes:
 
 ## Agent Boundary
 
-`llm-wiki ingest` currently prepares the prompt for an external agent. It does not yet require direct API keys or built-in model providers.
+`llm-wiki ingest` currently prepares the prompt for an external agent. It does not require WorkBuddy, direct API keys, or built-in model providers.
+
+The CLI owns the vault contract and prompt generation. The user chooses the agent: Codex, Claude, Cursor, Gemini CLI, or another local/remote agent.
+
+The generated prompt asks the agent to load:
+
+```text
+wiki/hot.md
+AGENT.md
+wiki/index.md
+AGENT-workflows.md
+AGENT-schema.md
+AGENT-writing.md
+```
+
+The ingest workflow is based on the original LLM Wiki rules: read the full raw document, decide domain, create a source page, update concept/entity pages, check cross-domain links, mark conflicts, update index/log/hot, and report the result.
 
 The intended agent contract:
 

@@ -17,5 +17,7 @@ describe("README", () => {
     expect(readme).toContain("raw/ai/articles");
     expect(readme).toContain("wiki/ai/");
     expect(readme).toContain("llm-wiki init ./my-wiki");
+    expect(readme).toContain("Codex, Claude, Cursor, Gemini CLI");
+    expect(readme).toContain("AGENT-writing.md");
   });
 });

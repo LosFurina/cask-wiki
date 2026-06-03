@@ -37,6 +37,7 @@ describe("initVault", () => {
       "AGENT.md",
       "AGENT-schema.md",
       "AGENT-workflows.md",
+      "AGENT-writing.md",
       "wiki/index.md",
       "wiki/log.md",
       "wiki/hot.md"
