@@ -17,6 +17,7 @@ interface Relations {
 }
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g;
+const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
 
 async function writeText(path: string, content: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -29,6 +30,10 @@ export async function publishVault(root: string, out: string): Promise<void> {
   const slugByWikiPath = new Map<string, string>();
 
   for (const wikiPath of wikiFiles) {
+    if (managementPages.has(wikiPath)) {
+      continue;
+    }
+
     const markdown = await readFile(join(root, wikiPath), "utf8");
     const validation = validateWikiPage(markdown, wikiPath);
     if (!validation.page || validation.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {

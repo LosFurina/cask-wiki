@@ -6,6 +6,7 @@ import { relativePosix } from "./paths.js";
 import { validateWikiPage } from "./schema.js";
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
+const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -22,6 +23,10 @@ export async function lintVault(root: string): Promise<Diagnostic[]> {
   const wikiFiles = await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
 
   for (const wikiPath of wikiFiles) {
+    if (managementPages.has(wikiPath)) {
+      continue;
+    }
+
     const absoluteWikiPath = join(root, wikiPath);
     const markdown = await readFile(absoluteWikiPath, "utf8");
     const validation = validateWikiPage(markdown, wikiPath);

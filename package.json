@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "llm-wiki": "./dist/cli.js"
+    "llm-wiki": "./dist/src/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
