@@ -5,6 +5,7 @@ export interface IngestRunRecord {
   kind: "ingest";
   startedAt: string;
   rawTargets: string[];
+  deletedTargets?: string[];
   mode: "dry-run" | "executed";
   lint?: {
     warnings: number;

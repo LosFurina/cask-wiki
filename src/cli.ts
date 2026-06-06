@@ -8,14 +8,15 @@ import { parseDomainsArg } from "./domains.js";
 import type { DomainDef } from "./domains.js";
 import { lintVault, formatLintReport } from "./lint.js";
 import { publishVault } from "./publish.js";
-import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
-import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
+import { discoverRawIngestTargets, runIngestTask, prepareRemoveTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
+import { commitVaultManagedChanges, getChangedFiles, getDeletedRawFiles } from "./git.js";
 import { readConfig } from "./config.js";
 import { queryWiki } from "./query.js";
 import { buildIndex, saveIndex } from "./search.js";
 import { doctorVault, formatDoctorReport } from "./doctor.js";
 import { saveIngestRun } from "./runs.js";
 import { answerWiki } from "./answer.js";
+import { createStreamProgressReporter, nullProgressReporter, type ProgressReporter } from "./progress.js";
 
 export interface CliResult {
   exitCode: number;
@@ -26,6 +27,9 @@ export interface CliResult {
 export interface CliOptions {
   cwd?: string;
   agentRunner?: AgentRunner;
+  progress?: ProgressReporter;
+  quiet?: boolean;
+  verbose?: boolean;
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -46,6 +50,8 @@ async function looksLikeCodeProject(path: string): Promise<boolean> {
 export async function runCli(args: string[], options: CliOptions = {}): Promise<CliResult> {
   const [command, ...rest] = args;
   const cwd = options.cwd ?? process.cwd();
+  const quiet = options.quiet || rest.includes("--quiet");
+  const progress = quiet ? nullProgressReporter : options.progress ?? nullProgressReporter;
 
   if (!command || command === "--help" || command === "-h") {
     return {
@@ -82,14 +88,18 @@ Commands:
 
   doctor [path] [--json]             Check vault environment and configuration
 
+  --quiet                            Suppress progress output
+  --verbose                          Show extra progress details when supported
   --help, -h                         Show this help
 
 Examples:
   llm-wiki init ./my-wiki
   llm-wiki init --domains "tech:技术学习,work:工作"
   llm-wiki ingest
+  llm-wiki ingest --quiet
   llm-wiki lint --full
   llm-wiki query nohup
+  llm-wiki query "RAG tradeoffs" --answer
   llm-wiki publish --out ../site/src/content
   llm-wiki doctor --json
 
@@ -104,6 +114,7 @@ Default workflow:
   }
 
   if (command === "init") {
+    progress.step("Initializing vault");
     const [explicitRoot] = rest.filter((arg) => !arg.startsWith("--"));
     const domainsFlagIndex = rest.indexOf("--domains");
     const domainsArg = domainsFlagIndex >= 0 ? rest[domainsFlagIndex + 1] : undefined;
@@ -124,6 +135,7 @@ Default workflow:
       domains = await interactivelyReadDomains();
     }
 
+    progress.step("Writing scaffold files");
     await initVault(root, domains);
     return { exitCode: 0, stdout: `Initialized vault at ${root}\n`, stderr: "" };
   }
@@ -133,7 +145,13 @@ Default workflow:
     const full = rest.includes("--full");
     const asJson = rest.includes("--json");
     const root = first && !first.startsWith("--") ? first : cwd;
+    progress.step(full ? "Running full lint" : "Collecting changed files");
     const changedFiles = full ? [] : await getChangedFiles(root);
+    if (!full && changedFiles.length > 0) {
+      progress.step("Running changed-scope lint");
+    } else if (!full) {
+      progress.step("Running full lint");
+    }
     const diagnostics = !full && changedFiles.length > 0
       ? await lintVault(root, { mode: "changed", changedFiles })
       : await lintVault(root);
@@ -147,6 +165,7 @@ Default workflow:
       };
     }
 
+    progress.step("Formatting lint report");
     const report = formatLintReport(diagnostics, []);
     return {
       exitCode: errors.length > 0 ? 1 : 0,
@@ -156,6 +175,7 @@ Default workflow:
   }
 
   if (command === "publish") {
+    progress.step("Reading publish config");
     const outFlagIndex = rest.indexOf("--out");
     const explicitOut = outFlagIndex >= 0 ? rest[outFlagIndex + 1] : undefined;
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
@@ -167,7 +187,14 @@ Default workflow:
     if (!out) {
       return { exitCode: 1, stdout: "", stderr: "Missing publish.out in .llm-wiki/config.json" };
     }
+    progress.step(dryRun ? "Previewing publish output" : "Scanning publishable wiki pages");
     const result = await publishVault(root, out, { dryRun, clean });
+    if (!dryRun) {
+      progress.step("Writing Astro content");
+    }
+    if (clean) {
+      progress.step("Cleaning stale exports");
+    }
     if (dryRun) {
       return {
         exitCode: 0,
@@ -183,10 +210,12 @@ Default workflow:
   }
 
   if (command === "doctor") {
+    progress.step("Running doctor checks");
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const asJson = rest.includes("--json");
     const root = first ?? cwd;
     const report = await doctorVault(root);
+    progress.step("Formatting doctor report");
     return {
       exitCode: report.ok ? 0 : 1,
       stdout: asJson ? `${JSON.stringify(report, null, 2)}\n` : formatDoctorReport(report),
@@ -204,6 +233,8 @@ Default workflow:
       return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki query <text>" };
     }
     if (answer) {
+      progress.step("Searching wiki pages");
+      progress.step("Building local answer");
       const result = await answerWiki(root, query);
       return { exitCode: 0, stdout: `${JSON.stringify(result, null, 2)}\n`, stderr: "" };
     }
@@ -217,19 +248,29 @@ Default workflow:
   }
 
   if (command === "ingest") {
+    progress.step("Discovering ingest targets");
     const [first, second] = rest;
     const root = second ? first : cwd;
     const explicitRawPath = second ?? first;
     const rawTargets = explicitRawPath
       ? [explicitRawPath]
       : discoverRawIngestTargets(await getChangedFiles(root));
-    if (rawTargets.length === 0) {
+    const deletedTargets = explicitRawPath ? [] : await getDeletedRawFiles(root);
+    const allTargets = [...rawTargets, ...deletedTargets.map((path) => `-${path}`)];
+    if (rawTargets.length === 0 && deletedTargets.length === 0) {
       return { exitCode: 0, stdout: "No changed raw markdown files to ingest.\n", stderr: "" };
     }
+    progress.detail(`${rawTargets.length} to ingest, ${deletedTargets.length} to clean up`);
+    progress.step("Preparing ingest tasks");
+    const ingestConfig = await readConfig(root);
     const runner = options.agentRunner ?? new ShellAgentRunner();
     const results: any[] = [];
     for (const rawPath of rawTargets) {
       try {
+        progress.detail(rawPath);
+        if (ingestConfig.agent?.command) {
+          progress.step(`Running agent: ${ingestConfig.agent.command}`);
+        }
         results.push(await runIngestTask(root, rawPath, runner));
       } catch (error) {
         if (error instanceof Error && error.message.startsWith("Raw file not found:")) {
@@ -238,12 +279,30 @@ Default workflow:
         throw error;
       }
     }
+    for (const rawPath of deletedTargets) {
+      progress.detail(`removed: ${rawPath}`);
+      if (ingestConfig.agent?.command) {
+        progress.step(`Running agent: cleanup for ${rawPath}`);
+        const task = prepareRemoveTask(rawPath);
+        const output = await runner.run({
+          command: ingestConfig.agent.command,
+          prompt: task.prompt,
+          cwd: root
+        });
+        results.push({ mode: "executed", prompt: task.prompt, output });
+      } else {
+        results.push({ mode: "dry-run", prompt: prepareRemoveTask(rawPath).prompt });
+      }
+    }
     const dryRunResults = results.filter((result) => result.mode === "dry-run");
     if (dryRunResults.length > 0) {
+      progress.step("No agent command configured; printing prompt");
+      progress.step("Writing ingest audit run");
       await saveIngestRun({
         root,
         record: {
           rawTargets,
+          deletedTargets,
           mode: "dry-run"
         },
         prompt: dryRunResults.map((result) => result.prompt).join("\n---\n")
@@ -256,6 +315,7 @@ Default workflow:
     }
     const failedResult = results.find((result) => result.mode === "executed" && result.output.exitCode !== 0);
     if (failedResult?.mode === "executed") {
+      progress.step("Writing ingest audit run");
       await saveIngestRun({
         root,
         record: {
@@ -276,6 +336,7 @@ Default workflow:
       };
     }
 
+    progress.step("Running changed-scope lint");
     const lintDiagnostics = await lintVault(root, {
       mode: "changed",
       changedFiles: await getChangedFiles(root)
@@ -290,14 +351,17 @@ Default workflow:
     }).filter(Boolean).join("\n");
     const shouldCommit = lintErrors.length === 0;
     if (shouldCommit) {
+      progress.step("Rebuilding search index");
       // Rebuild search index before commit so it's included
       const index = await buildIndex(root).catch(() => null);
       if (index) await saveIndex(root, index);
     }
+    progress.step("Writing ingest audit run");
     await saveIngestRun({
       root,
       record: {
         rawTargets,
+        deletedTargets,
         mode: "executed",
         lint: {
           warnings: lintWarnings.length,
@@ -312,9 +376,14 @@ Default workflow:
         .filter(Boolean)
         .join("\n")
     });
-    const committed = shouldCommit
-      ? await commitVaultManagedChanges(root, `ingest raw sources: ${rawTargets.join(", ")}`)
-      : false;
+    let committed = false;
+    if (shouldCommit) {
+      progress.step("Committing vault-managed changes");
+      const parts: string[] = [];
+      if (rawTargets.length > 0) parts.push(`ingest: ${rawTargets.join(", ")}`);
+      if (deletedTargets.length > 0) parts.push(`remove: ${deletedTargets.join(", ")}`);
+      committed = await commitVaultManagedChanges(root, parts.join("; "));
+    }
     return {
       exitCode: lintErrors.length > 0 ? 1 : 0,
       stdout: `${stdout}\nLint warnings: ${lintWarnings.length}\nLint errors: ${lintErrors.length}\n${committed ? "Committed ingest changes.\n" : ""}`,
@@ -340,7 +409,9 @@ export function shouldRunMain(
 }
 
 async function main(): Promise<void> {
-  const result = await runCli(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const progress = createStreamProgressReporter(process.stderr, { quiet: args.includes("--quiet") });
+  const result = await runCli(args, { progress });
   if (result.stdout) {
     process.stdout.write(result.stdout);
   }

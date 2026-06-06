@@ -182,3 +182,23 @@ export async function runIngestTask(root: string, rawPath: string, runner?: Agen
 
   return { mode: "executed", prompt: task.prompt, output };
 }
+
+export function prepareRemoveTask(rawPath: string): AgentTask {
+  return {
+    rawPath,
+    prompt: `A raw source file has been deleted:
+${rawPath}
+
+Find all wiki pages that reference this file in their \`sources:\` frontmatter field.
+For each affected page:
+1. Remove the deleted source from the \`sources:\` list.
+2. Update \`source_count\` to match the new list length.
+3. If no sources remain, mark the page as \`status: deprecated\`.
+4. If sources remain, add a note: \`> ⚠️ Source deleted: ${rawPath}\`
+
+Do NOT delete any wiki pages. Use status: deprecated if orphaned.
+Update wiki/log.md and wiki/hot.md with a note about the removal.
+Run llm-wiki lint after changes and fix any errors.
+`
+  };
+}

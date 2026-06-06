@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { runCli, shouldRunMain } from "../src/cli.js";
 import type { AgentRunner } from "../src/agent.js";
+import { createBufferedProgressReporter } from "../src/progress.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -35,6 +36,17 @@ describe("runCli", () => {
 
     expect(result.exitCode).toBe(0);
     expect(await exists(join(root, "wiki/index.md"))).toBe(true);
+  });
+
+  it("emits init progress when a reporter is provided", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+
+    const result = await runCli(["init"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Initializing vault");
+    expect(progress.lines).toContain("Writing scaffold files");
   });
 
   it("defaults init to the current working directory and initializes git-backed config", async () => {
@@ -134,6 +146,28 @@ title: "Broken"
     expect(result.stdout).toContain("Lint warnings");
   });
 
+  it("emits ingest progress while running the agent", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    const runner: AgentRunner = {
+      run: async () => ({ exitCode: 0, stdout: "agent ok", stderr: "" })
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Discovering ingest targets");
+    expect(progress.lines).toContain("Preparing ingest tasks");
+    expect(progress.lines).toContain("Running agent: codex");
+    expect(progress.lines).toContain("Running changed-scope lint");
+    expect(progress.lines).toContain("Writing ingest audit run");
+  });
+
   it("writes an ingest audit run record", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
@@ -204,7 +238,7 @@ visibility: private
 
     expect(result.exitCode).toBe(0);
     expect(status).toBe("");
-    expect(log).toContain("ingest raw sources");
+    expect(log).toContain("ingest:");
     expect(result.stdout).toContain("Committed ingest changes");
   });
 
@@ -285,12 +319,14 @@ visibility: private
 
   it("returns a friendly ingest error for missing explicit raw files", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
 
-    const result = await runCli(["ingest", "raw/general/articles/missing.md"], { cwd: root });
+    const result = await runCli(["ingest", "raw/general/articles/missing.md"], { cwd: root, progress });
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("Raw file not found: raw/general/articles/missing.md");
+    expect(progress.lines).toContain("Preparing ingest tasks");
   });
 
   it("queries wiki pages by local text search", async () => {
@@ -479,6 +515,21 @@ visibility: public
     expect(await exists(join(out, "wiki/rag.md"))).toBe(false);
   });
 
+  it("emits publish progress", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    const progress = createBufferedProgressReporter();
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({ publish: { out } }), "utf8");
+
+    const result = await runCli(["publish"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Reading publish config");
+    expect(progress.lines).toContain("Scanning publishable wiki pages");
+    expect(progress.lines).toContain("Writing Astro content");
+  });
+
   it("explains missing publish output config", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
@@ -499,5 +550,72 @@ visibility: public
     expect(result.exitCode).toBe(0);
     expect(report.ok).toBe(true);
     expect(report.checks.map((check) => check.id)).toContain("git.repository");
+  });
+
+  it("emits full lint progress", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["lint", "--full"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Running full lint");
+    expect(progress.lines).toContain("Formatting lint report");
+  });
+
+  it("emits doctor progress", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["doctor"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Running doctor checks");
+    expect(progress.lines).toContain("Formatting doctor report");
+  });
+
+  it("emits query answer progress", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
+type: concept
+domain: [general]
+title: "RAG"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/rag.md
+source_count: 1
+related: []
+tags: [retrieval]
+status: active
+confidence: medium
+published: true
+visibility: public
+---
+# RAG
+
+Retrieval augmented generation grounds answers in sources.
+`, "utf8");
+
+    const result = await runCli(["query", "--answer", "retrieval"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Searching wiki pages");
+    expect(progress.lines).toContain("Building local answer");
+  });
+
+  it("suppresses progress with --quiet", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const progress = createBufferedProgressReporter();
+
+    const result = await runCli(["init", "--quiet"], { cwd: root, progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toEqual([]);
   });
 });

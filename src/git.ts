@@ -40,6 +40,15 @@ export async function getChangedFiles(root: string): Promise<string[]> {
     .sort();
 }
 
+export async function getDeletedRawFiles(root: string): Promise<string[]> {
+  try {
+    const { stdout } = await execFileAsync("git", ["diff", "--diff-filter=D", "--name-only", "--", "raw/"], { cwd: root, encoding: "utf8" });
+    return stdout.split("\n").filter(Boolean).filter((path) => path.endsWith(".md")).sort();
+  } catch {
+    return [];
+  }
+}
+
 export async function commitVaultManagedChanges(root: string, message: string): Promise<boolean> {
   const managedPaths = [".llm-wiki", ".gitignore", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "README.md", "schema", "raw", "wiki", "templates"];
   const existingManagedPaths = (await Promise.all(managedPaths.map(async (path) => await exists(join(root, path)) ? path : undefined)))
