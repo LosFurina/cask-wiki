@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { DomainDef } from "./domains.js";
 
 function today(): string {
@@ -629,12 +629,22 @@ export async function scaffoldFiles(input: ScaffoldInput): Promise<void> {
 
   // Helper to write files without overwriting existing ones
   const writeSafe = async (path: string, content: string): Promise<void> => {
-    await writeFile(path, content, { encoding: "utf8", flag: "wx" }).catch((error: unknown) => {
-      if (error instanceof Error && "code" in error && error.code === "EEXIST") {
-        return; // skip existing files
+    try {
+      await writeFile(path, content, { encoding: "utf8", flag: "wx" });
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        if ("code" in error && error.code === "EEXIST") {
+          return; // skip existing files
+        }
+        if ("code" in error && error.code === "ENOENT") {
+          // Parent directory doesn't exist — create it and retry
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, content, { encoding: "utf8", flag: "wx" });
+          return;
+        }
       }
       throw error;
-    });
+    }
   };
 
   // Write AGENT files
@@ -659,6 +669,7 @@ export async function scaffoldFiles(input: ScaffoldInput): Promise<void> {
 
   // Write config
   const configPath = join(root, ".llm-wiki/config.json");
+  await mkdir(dirname(configPath), { recursive: true });
   const config = {
     vault: ".",
     domain: domains[0]?.id ?? "general",
