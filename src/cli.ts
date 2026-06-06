@@ -12,6 +12,7 @@ import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRu
 import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
 import { queryWiki } from "./query.js";
+import { buildIndex, saveIndex } from "./search.js";
 
 export interface CliResult {
   exitCode: number;
@@ -219,7 +220,13 @@ Default workflow:
       }
       return result.prompt;
     }).filter(Boolean).join("\n");
-    const committed = lintErrors.length === 0
+    const shouldCommit = lintErrors.length === 0;
+    if (shouldCommit) {
+      // Rebuild search index before commit so it's included
+      const index = await buildIndex(root).catch(() => null);
+      if (index) await saveIndex(root, index);
+    }
+    const committed = shouldCommit
       ? await commitVaultManagedChanges(root, `ingest raw sources: ${rawTargets.join(", ")}`)
       : false;
     return {
