@@ -187,7 +187,10 @@ Default workflow:
       return { exitCode: 0, stdout: "No changed raw markdown files to ingest.\n", stderr: "" };
     }
     const runner = options.agentRunner ?? new ShellAgentRunner();
-    const results = await Promise.all(rawTargets.map((rawPath) => runIngestTask(root, rawPath, runner)));
+    const results: any[] = [];
+    for (const rawPath of rawTargets) {
+      results.push(await runIngestTask(root, rawPath, runner));
+    }
     const dryRunResults = results.filter((result) => result.mode === "dry-run");
     if (dryRunResults.length > 0) {
       return {
