@@ -65,3 +65,31 @@ export async function queryWiki(root: string, query: string): Promise<QueryMatch
     .filter((match): match is QueryMatch => Boolean(match))
     .sort((left, right) => right.score - left.score || left.path.localeCompare(right.path));
 }
+
+export async function agentSynthesizeQuery(
+  root: string,
+  query: string,
+  matches: QueryMatch[],
+  runner: import("./agent.js").AgentRunner,
+  command: string
+): Promise<string> {
+  const paths = matches.map((m) => m.path);
+  const prompt = `You are answering a question using the local wiki knowledge base.
+
+User question: """${query}"""
+
+Related wiki pages found (read these to answer):
+${paths.map((p) => `- \`${p}\``).join("\n")}
+
+Rules:
+1. Read each related page.
+2. Synthesize a comprehensive answer. Use Chinese as primary language.
+3. Cite sources inline using format: (来源: [[path/to/page.md]])
+4. If your answer is a comparison of 2+ concepts/tools, suggest saving it as a comparison page.
+5. If your answer synthesizes 3+ existing pages into an insight, suggest saving it as a map page.
+
+Answer:`;
+
+  const output = await runner.run({ command, prompt, cwd: root });
+  return output.stdout;
+}
