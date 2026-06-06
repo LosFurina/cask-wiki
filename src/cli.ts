@@ -81,7 +81,7 @@ Commands:
     --answer                          Return a local extractive answer with citations
 
   publish [path] [--out <dir>]       Export public wiki pages to Astro
-                                        Reads publish.out from .llm-wiki/config.json.
+                                        Reads publish.out from .cask/config.json.
     --out <dir>                       Override output directory
     --dry-run                         Show files that would be written
     --clean                           Remove stale exported wiki markdown
@@ -119,7 +119,7 @@ Default workflow:
     const domainsFlagIndex = rest.indexOf("--domains");
     const domainsArg = domainsFlagIndex >= 0 ? rest[domainsFlagIndex + 1] : undefined;
     const root = explicitRoot ?? cwd;
-    if (!explicitRoot && await looksLikeCodeProject(root) && !(await exists(join(root, ".llm-wiki/config.json")))) {
+    if (!explicitRoot && await looksLikeCodeProject(root) && !(await exists(join(root, ".cask/config.json")))) {
       return {
         exitCode: 1,
         stdout: "",
@@ -185,7 +185,7 @@ Default workflow:
     const config = await readConfig(root);
     const out = explicitOut ?? config.publish?.out;
     if (!out) {
-      return { exitCode: 1, stdout: "", stderr: "Missing publish.out in .llm-wiki/config.json" };
+      return { exitCode: 1, stdout: "", stderr: "Missing publish.out in .cask/config.json" };
     }
     progress.step(dryRun ? "Previewing publish output" : "Scanning publishable wiki pages");
     const result = await publishVault(root, out, { dryRun, clean });
@@ -309,7 +309,7 @@ Default workflow:
       });
       return {
         exitCode: 0,
-        stdout: `No agent command configured. Copy the prompt below into your agent, or set .llm-wiki/config.json, for example:\n{ "agent": { "command": "codex" } }\n\n${dryRunResults.map((result) => result.prompt).join("\n---\n")}`,
+        stdout: `No agent command configured. Copy the prompt below into your agent, or set .cask/config.json, for example:\n{ "agent": { "command": "codex" } }\n\n${dryRunResults.map((result) => result.prompt).join("\n---\n")}`,
         stderr: ""
       };
     }

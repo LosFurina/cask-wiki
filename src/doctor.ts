@@ -32,7 +32,7 @@ async function exists(path: string): Promise<boolean> {
 async function isWritableDirectory(path: string): Promise<boolean> {
   try {
     await mkdir(path, { recursive: true });
-    const probe = join(path, ".llm-wiki-write-test");
+    const probe = join(path, ".cask-write-test");
     await writeFile(probe, "", "utf8");
     await rm(probe, { force: true });
     return true;
@@ -53,12 +53,12 @@ async function commandExists(command: string): Promise<boolean> {
 }
 
 async function readValidConfig(root: string, checks: DoctorCheck[]): Promise<LlmWikiConfig> {
-  const configPath = join(root, ".llm-wiki/config.json");
+  const configPath = join(root, ".cask/config.json");
   if (!(await exists(configPath))) {
     checks.push({
       id: "config.valid",
       status: "warning",
-      message: "Missing .llm-wiki/config.json"
+      message: "Missing .cask/config.json"
     });
     return {};
   }
@@ -68,14 +68,14 @@ async function readValidConfig(root: string, checks: DoctorCheck[]): Promise<Llm
     checks.push({
       id: "config.valid",
       status: "ok",
-      message: ".llm-wiki/config.json is valid JSON"
+      message: ".cask/config.json is valid JSON"
     });
     return config;
   } catch (error) {
     checks.push({
       id: "config.valid",
       status: "error",
-      message: error instanceof Error ? `Invalid .llm-wiki/config.json: ${error.message}` : "Invalid .llm-wiki/config.json"
+      message: error instanceof Error ? `Invalid .cask/config.json: ${error.message}` : "Invalid .cask/config.json"
     });
     return {};
   }
@@ -89,7 +89,7 @@ export async function doctorVault(root: string): Promise<DoctorReport> {
     : { id: "git.repository", status: "error", message: "Missing .git directory" });
 
   const config = await readValidConfig(root, checks);
-  const requiredDirectories = ["raw", "wiki", ".llm-wiki"];
+  const requiredDirectories = ["raw", "wiki", ".cask"];
   const missingDirectories: string[] = [];
   for (const directory of requiredDirectories) {
     try {

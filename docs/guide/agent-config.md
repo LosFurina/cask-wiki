@@ -2,7 +2,7 @@
 
 ## 配置方式
 
-编辑 `.llm-wiki/config.json`：
+编辑 `.cask/config.json`：
 
 ```json
 {

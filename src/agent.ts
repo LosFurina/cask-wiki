@@ -100,7 +100,7 @@ async function exists(path: string): Promise<boolean> {
 }
 
 async function readConfig(root: string): Promise<Config> {
-  const configPath = join(root, ".llm-wiki/config.json");
+  const configPath = join(root, ".cask/config.json");
   if (!(await exists(configPath))) {
     return {};
   }

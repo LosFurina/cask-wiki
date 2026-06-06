@@ -112,7 +112,7 @@ my-wiki/
 ├── AGENT-writing.md         ← 写作规范 + 标签体系
 ├── templates/
 │   └── web-clipper.md       ← Obsidian Web Clipper 剪藏模板
-├── .llm-wiki/
+├── .cask/
 │   ├── config.json          ← CLI 配置
 │   ├── search-index.json    ← 搜索引擎缓存
 │   └── runs/                ← ingest 审计日志
@@ -148,7 +148,7 @@ LLM Agent（如 pi）在 vault 目录下启动时会**自动加载**这些规则
 
 #### 配置
 
-`.llm-wiki/config.json` 初始内容：
+`.cask/config.json` 初始内容：
 
 ```json
 {
@@ -212,7 +212,7 @@ No agent command configured. Copy the prompt below into your agent...
 
 ### 配置 Agent 实现自动 ingest
 
-编辑 `.llm-wiki/config.json`，添加 `agent.command` 字段：
+编辑 `.cask/config.json`，添加 `agent.command` 字段：
 
 ```json
 {
@@ -248,7 +248,7 @@ cask ingest
 5. **检测删除** —— 如果 `raw/` 中的文件被删除，生成清理 prompt 让 Agent 处理对应的 wiki 页面
 6. **lint** —— 自动对变更文件运行完整性检查
 7. **重建索引** —— 更新搜索引擎的倒排索引和 TF-IDF 数据
-8. **审计** —— 将 prompt、stdout、stderr 记录到 `.llm-wiki/runs/` 下
+8. **审计** —— 将 prompt、stdout、stderr 记录到 `.cask/runs/` 下
 9. **git commit** —— lint 无错误时自动提交变更
 
 > 可以指定单篇文件：`cask ingest raw/tech/articles/foo.md`
@@ -335,7 +335,7 @@ cask doctor
 - ✅ No uncommitted changes
 
 ## Config
-- ✅ .llm-wiki/config.json found
+- ✅ .cask/config.json found
 - ✅ Domain "general" structure OK
 - ℹ️ No agent command configured
 
@@ -407,7 +407,7 @@ cask lint --json
 
 ### 配置输出目录
 
-编辑 `.llm-wiki/config.json`：
+编辑 `.cask/config.json`：
 
 ```json
 {
@@ -455,7 +455,7 @@ cask publish --clean
 ## 下一步
 
 - [命令参考](../reference/commands.md) — 完整命令和选项
-- [配置说明](../reference/configuration.md) — `.llm-wiki/config.json` 完整配置
+- [配置说明](../reference/configuration.md) — `.cask/config.json` 完整配置
 - [Agent 配置](../guide/agent-config.md) — 配置各种 LLM Agent
 - [架构说明](../development/architecture.md) — 项目架构设计
 - [搜索引擎设计](../development/search-engine.md) — TF-IDF 搜索引擎实现细节

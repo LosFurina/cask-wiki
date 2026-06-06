@@ -167,10 +167,10 @@ export async function buildIndex(root: string): Promise<SearchIndex> {
   };
 }
 
-const INDEX_CACHE_PATH = ".llm-wiki/search-index.json";
+const INDEX_CACHE_PATH = ".cask/search-index.json";
 
 export async function saveIndex(root: string, index: SearchIndex): Promise<void> {
-  const cacheDir = join(root, ".llm-wiki");
+  const cacheDir = join(root, ".cask");
   await mkdir(cacheDir, { recursive: true });
   await writeFile(join(root, INDEX_CACHE_PATH), JSON.stringify(index), "utf8");
 }

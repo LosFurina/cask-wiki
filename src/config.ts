@@ -14,7 +14,7 @@ export interface LlmWikiConfig {
 
 export async function readConfig(root: string): Promise<LlmWikiConfig> {
   try {
-    return JSON.parse(await readFile(join(root, ".llm-wiki/config.json"), "utf8")) as LlmWikiConfig;
+    return JSON.parse(await readFile(join(root, ".cask/config.json"), "utf8")) as LlmWikiConfig;
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return {};

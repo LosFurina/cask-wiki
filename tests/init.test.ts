@@ -36,7 +36,7 @@ describe("initVault", () => {
       "wiki/general/maps",
       "wiki/maps",
       "templates",
-      ".llm-wiki",
+      ".cask",
       "AGENT.md",
       "AGENT-schema.md",
       "AGENT-workflows.md",

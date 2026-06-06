@@ -57,7 +57,7 @@ describe("runCli", () => {
     expect(result.exitCode).toBe(0);
     expect(await exists(join(root, "wiki/index.md"))).toBe(true);
     expect(await exists(join(root, ".git"))).toBe(true);
-    expect(await exists(join(root, ".llm-wiki/config.json"))).toBe(true);
+    expect(await exists(join(root, ".cask/config.json"))).toBe(true);
   });
 
   it("refuses default init in an existing code project", async () => {
@@ -124,7 +124,7 @@ title: "Broken"
   it("executes configured agent and runs lint after ingest", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -150,7 +150,7 @@ title: "Broken"
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -171,7 +171,7 @@ title: "Broken"
   it("writes an ingest audit run record", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -180,8 +180,8 @@ title: "Broken"
     };
 
     const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
-    const runDirs = await readdir(join(root, ".llm-wiki/runs"));
-    const runDir = join(root, ".llm-wiki/runs", runDirs[0]);
+    const runDirs = await readdir(join(root, ".cask/runs"));
+    const runDir = join(root, ".cask/runs", runDirs[0]);
     const run = JSON.parse(await readFile(join(runDir, "run.json"), "utf8")) as {
       rawTargets: string[];
       mode: string;
@@ -203,7 +203,7 @@ title: "Broken"
     await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
     await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
     await execFileAsync("git", ["config", "commit.gpgsign", "false"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -248,7 +248,7 @@ visibility: private
     await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
     await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
     await execFileAsync("git", ["config", "commit.gpgsign", "false"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -288,7 +288,7 @@ visibility: private
   it("fails ingest when the configured agent exits unsuccessfully", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
@@ -447,7 +447,7 @@ Retrieval augmented generation grounds answers in sources.
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       vault: ".",
       domain: "general",
       agent: {},
@@ -484,7 +484,7 @@ visibility: public
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       publish: { out }
     }), "utf8");
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
@@ -520,7 +520,7 @@ visibility: public
     const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({ publish: { out } }), "utf8");
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({ publish: { out } }), "utf8");
 
     const result = await runCli(["publish"], { cwd: root, progress });
 

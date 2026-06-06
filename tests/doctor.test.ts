@@ -22,10 +22,10 @@ describe("doctorVault", () => {
   it("reports vault environment checks", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-doctor-"));
     await execFileAsync("git", ["init"], { cwd: root });
-    await mkdir(join(root, ".llm-wiki"), { recursive: true });
+    await mkdir(join(root, ".cask"), { recursive: true });
     await mkdir(join(root, "raw/general/articles"), { recursive: true });
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "node" },
       publish: { out: "public-content" }
     }), "utf8");
@@ -50,13 +50,13 @@ describe("doctorVault", () => {
       id: "publish.out",
       status: "ok"
     }));
-    expect(await exists(join(root, "public-content/.llm-wiki-write-test"))).toBe(false);
+    expect(await exists(join(root, "public-content/.cask-write-test"))).toBe(false);
   });
 
   it("reports invalid config and missing vault structure", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-doctor-"));
-    await mkdir(join(root, ".llm-wiki"), { recursive: true });
-    await writeFile(join(root, ".llm-wiki/config.json"), "{ invalid", "utf8");
+    await mkdir(join(root, ".cask"), { recursive: true });
+    await writeFile(join(root, ".cask/config.json"), "{ invalid", "utf8");
 
     const report = await doctorVault(root);
 

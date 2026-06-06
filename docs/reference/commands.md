@@ -54,7 +54,7 @@ cask init [path] [--domains <list>]
 ### 行为
 
 - 默认创建单域 `general`（通用知识库）
-- 创建完整的 vault 目录结构（`raw/`、`wiki/`、`.llm-wiki/`、`templates/`）
+- 创建完整的 vault 目录结构（`raw/`、`wiki/`、`.cask/`、`templates/`）
 - 生成 4 个 AGENT 规则文件（`AGENT.md`、`AGENT-schema.md`、`AGENT-workflows.md`、`AGENT-writing.md`）
 - 初始化 git 仓库（如果目录还不是 git 仓库）
 - 针对每个域创建 `raw/<id>/` 下的 5 个子目录和 `wiki/<id>/` 下的 5 个子目录
@@ -111,8 +111,8 @@ cask ingest [path] [file]
 
 | 条件 | 行为 |
 |------|------|
-| `agent.command` 未配置（或未设置） | **dry-run 模式**：打印完整 prompt 到终端，供手动复制给 LLM。审计日志写入 `.llm-wiki/runs/`，标记 mode 为 `dry-run`。 |
-| `agent.command` 已配置 | **executed 模式**：自动将 prompt 通过 stdin 传给 Agent，等待执行结果。审计日志写入 `.llm-wiki/runs/`，标记 mode 为 `executed`。 |
+| `agent.command` 未配置（或未设置） | **dry-run 模式**：打印完整 prompt 到终端，供手动复制给 LLM。审计日志写入 `.cask/runs/`，标记 mode 为 `dry-run`。 |
+| `agent.command` 已配置 | **executed 模式**：自动将 prompt 通过 stdin 传给 Agent，等待执行结果。审计日志写入 `.cask/runs/`，标记 mode 为 `executed`。 |
 
 支持自动化的 Agent runner：
 
@@ -130,8 +130,8 @@ cask ingest [path] [file]
 1. **检测变更** — 通过 git 发现 `raw/*.md` 中新增、修改、删除的文件
 2. **串行处理每个文件/删除** — 为每篇变更文件生成结构化 prompt（含路径、域、完整 raw 内容、写作规范、工作流指令），逐个传给 Agent
 3. **lint** — 对变更的文件运行 changed-scope 完整性检查
-4. **重建搜索引擎索引** — lint 无错误时，自动重建倒排索引和 TF-IDF 数据，写入 `.llm-wiki/search-index.json`
-5. **审计日志** — 每次运行记录到 `.llm-wiki/runs/<timestamp>/`：
+4. **重建搜索引擎索引** — lint 无错误时，自动重建倒排索引和 TF-IDF 数据，写入 `.cask/search-index.json`
+5. **审计日志** — 每次运行记录到 `.cask/runs/<timestamp>/`：
    - `run.json` — 运行记录（目标文件、模式、lint 结果、是否提交）
    - `prompt.md` — 完整 prompt
    - `stdout.txt` — Agent 标准输出
@@ -286,7 +286,7 @@ cask query [path] <text> [--answer] [--json]
 - **返回 top 20**：按相关度从高到低排序
 - **搜索结果**包含：`path`（wiki 路径）、`title`（页面标题）、`snippet`（最相关行，前 200 字符）、`score`（TF-IDF 分值）
 - **零外部依赖**：纯 TypeScript 实现
-- **缓存**：索引缓存在 `.llm-wiki/search-index.json`，ingest 后自动重建。查询时自动检测索引是否过期（通过文件 mtime/size 比较），过期则自动重建。
+- **缓存**：索引缓存在 `.cask/search-index.json`，ingest 后自动重建。查询时自动检测索引是否过期（通过文件 mtime/size 比较），过期则自动重建。
 
 ### --answer 模式
 
@@ -344,7 +344,7 @@ cask publish [path] [--out <dir>] [--dry-run] [--clean]
 | 参数 | 说明 |
 |------|------|
 | `path` | vault 路径，默认当前目录 |
-| `--out <dir>` | 输出目录，优先级高于 `.llm-wiki/config.json` 中的 `publish.out` 配置。如果两者均未配置，命令报错退出。 |
+| `--out <dir>` | 输出目录，优先级高于 `.cask/config.json` 中的 `publish.out` 配置。如果两者均未配置，命令报错退出。 |
 | `--dry-run` | 预览模式。只显示将写入的文件列表，不实际写入磁盘。 |
 | `--clean` | 清理模式。删除 Astro 输出目录中已不存在的 wiki 页面对应的过期文件。 |
 
@@ -414,8 +414,8 @@ cask doctor [path] [--json]
 | 检查 ID | 检查内容 | 正常 | 异常 |
 |---------|---------|------|------|
 | `git.repository` | Git 仓库是否存在 | `.git` 目录存在 | 缺少 `.git` 目录（error） |
-| `config.valid` | `.llm-wiki/config.json` 是否有效 | JSON 解析成功（ok） | 文件不存在（warning）；解析失败（error） |
-| `vault.structure` | 必要目录是否存在 | `raw/`、`wiki/`、`.llm-wiki/` 都存在 | 任一目录缺失（error） |
+| `config.valid` | `.cask/config.json` 是否有效 | JSON 解析成功（ok） | 文件不存在（warning）；解析失败（error） |
+| `vault.structure` | 必要目录是否存在 | `raw/`、`wiki/`、`.cask/` 都存在 | 任一目录缺失（error） |
 | `agent.command` | Agent 命令是否可用 | 命令在 PATH 上可执行（ok） | 未配置（warning）；配置了但找不到命令（warning） |
 | `publish.out` | 发布输出目录是否可写 | 目录可写入（ok） | 未配置（warning）；不可写（error） |
 | `search.index` | 搜索引擎索引是否最新 | 索引存在且未过期（ok） | 索引未构建（warning）；索引过期（warning） |
@@ -428,7 +428,7 @@ cask doctor [path] [--json]
 # Wiki Doctor Report
 
 - OK `git.repository`: Git repository found
-- OK `config.valid`: .llm-wiki/config.json is valid JSON
+- OK `config.valid`: .cask/config.json is valid JSON
 - OK `vault.structure`: Required vault directories exist
 - WARNING `agent.command`: No agent command configured
 - WARNING `publish.out`: No publish.out configured
@@ -446,7 +446,7 @@ cask doctor [path] [--json]
   "ok": true,
   "checks": [
     { "id": "git.repository", "status": "ok", "message": "Git repository found" },
-    { "id": "config.valid", "status": "ok", "message": ".llm-wiki/config.json is valid JSON" },
+    { "id": "config.valid", "status": "ok", "message": ".cask/config.json is valid JSON" },
     { "id": "vault.structure", "status": "ok", "message": "Required vault directories exist" },
     { "id": "agent.command", "status": "warning", "message": "No agent command configured" }
   ]
@@ -518,10 +518,10 @@ cask publish --out ../site/src/content
 
 ## 审计日志结构
 
-`ingest` 每次运行都会记录审计日志到 `.llm-wiki/runs/`：
+`ingest` 每次运行都会记录审计日志到 `.cask/runs/`：
 
 ```
-.llm-wiki/runs/
+.cask/runs/
 └── YYYY-MM-DDTHH-mm-ss-sssZ/
     ├── run.json          # JSON: kind, startedAt, rawTargets, mode, lint, committed
     ├── prompt.md         # 完整 prompt（所有文件拼接）

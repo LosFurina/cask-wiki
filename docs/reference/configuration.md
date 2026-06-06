@@ -1,6 +1,6 @@
 # 配置参考
 
-`.llm-wiki/config.json` 完整字段说明。
+`.cask/config.json` 完整字段说明。
 
 ```json
 {

@@ -64,7 +64,7 @@ cask doctor
 - **中英文搜索引擎** — 倒排索引 + TF-IDF，中文 unigram+bigram，零外部依赖
 - **多域支持** — `--domains "tech:技术,work:工作"`，按域隔离知识
 - **Agent 集成** — 支持 pi、Claude Code、Codex 等任意 Agent 执行 ingest
-- **自动审计** — 每次 ingest 记录 prompt/stdout/stderr 到 `.llm-wiki/runs/`
+- **自动审计** — 每次 ingest 记录 prompt/stdout/stderr 到 `.cask/runs/`
 - **Git 驱动** — 自动 commit，每次操作可回滚
 
 ---
@@ -123,7 +123,7 @@ my-wiki/
 ├── AGENT-writing.md        ← 写作规范 + 标签体系
 ├── templates/
 │   └── web-clipper.md      ← Obsidian Web Clipper 模板
-└── .llm-wiki/
+└── .cask/
     ├── config.json          ← CLI 配置
     ├── search-index.json    ← 搜索引擎缓存
     └── runs/                ← ingest 审计日志
@@ -133,7 +133,7 @@ my-wiki/
 
 ## 配置 / Configuration
 
-编辑 `.llm-wiki/config.json`：
+编辑 `.cask/config.json`：
 
 ```json
 {

@@ -90,7 +90,7 @@ ${domainTable(domains)}
 │   └── maps/dashboard.md
 ├── schema/
 ├── templates/
-└── .llm-wiki/
+└── .cask/
     └── config.json
 \`\`\`
 
@@ -599,7 +599,7 @@ function generateReadmeMd(domains: DomainDef[]): string {
 ├── schema/       ← 数据规范
 ├── templates/    ← 剪藏模板
 ├── AGENT*.md     ← LLM 规则文件
-└── .llm-wiki/    ← CLI 配置
+└── .cask/    ← CLI 配置
 \`\`\`
 
 ## 域
@@ -693,7 +693,7 @@ export async function scaffoldFiles(input: ScaffoldInput): Promise<void> {
   await writeSafe(join(root, "templates/web-clipper.md"), generateWebClipperMd());
 
   // Write config
-  const configPath = join(root, ".llm-wiki/config.json");
+  const configPath = join(root, ".cask/config.json");
   await mkdir(dirname(configPath), { recursive: true });
   const config = {
     vault: ".",

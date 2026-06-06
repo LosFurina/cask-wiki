@@ -46,7 +46,7 @@ interface SearchIndex {
 
 ### 缓存
 
-- 文件：`.llm-wiki/search-index.json`
+- 文件：`.cask/search-index.json`
 - 构建时机：`cask ingest` 完成后主动重建；`cask query` 前检查 mtime 兜底
 - 全量重建（个人 vault ~200-500ms，增量索引复杂度不值得做）
 

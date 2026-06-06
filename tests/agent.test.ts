@@ -8,7 +8,7 @@ import { discoverRawIngestTargets, domainFromRawPath, prepareIngestTask, resolve
 async function makeVault(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "cask-agent-"));
   await mkdir(join(root, "raw/general/articles"), { recursive: true });
-  await mkdir(join(root, ".llm-wiki"), { recursive: true });
+  await mkdir(join(root, ".cask"), { recursive: true });
   await writeFile(join(root, "AGENT.md"), "# Agent Rules", "utf8");
   await writeFile(join(root, "AGENT-workflows.md"), "# Workflows", "utf8");
   await writeFile(join(root, "raw/general/articles/rag.md"), "# RAG Raw", "utf8");
@@ -122,7 +122,7 @@ describe("agent ingest task boundary", () => {
 
   it("passes configured command and prompt to the runner", async () => {
     const root = await makeVault();
-    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
       agent: { command: "codex" }
     }), "utf8");
     const calls: Array<{ command: string; prompt: string; cwd: string }> = [];

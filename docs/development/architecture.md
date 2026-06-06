@@ -49,7 +49,7 @@ lint（changed-scope）
   ↓
 重建搜索引擎索引
   ↓
-审计日志（.llm-wiki/runs/）
+审计日志（.cask/runs/）
   ↓
 git commit
 ```
@@ -61,7 +61,7 @@ cask query "关键词"
   ↓
 tokenizer(query) → ["关键", "词"]
   ↓
-检查 .llm-wiki/search-index.json 是否最新
+检查 .cask/search-index.json 是否最新
   ↓
 加载倒排索引
   ↓

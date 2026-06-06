@@ -29,7 +29,7 @@ function timestampForPath(date: Date): string {
 
 export async function saveIngestRun(input: SaveIngestRunInput): Promise<string> {
   const startedAt = (input.now ?? new Date()).toISOString();
-  const runDir = join(input.root, ".llm-wiki", "runs", timestampForPath(new Date(startedAt)));
+  const runDir = join(input.root, ".cask", "runs", timestampForPath(new Date(startedAt)));
   await mkdir(runDir, { recursive: true });
   await writeFile(join(runDir, "run.json"), `${JSON.stringify({
     kind: "ingest",

@@ -10,7 +10,7 @@ const defaultDomain: DomainDef = { id: "general", name: "通用", description: "
 const sharedDirectories = [
   "wiki/maps",
   "templates",
-  ".llm-wiki"
+  ".cask"
 ];
 
 function domainDirectories(domainId: string): string[] {

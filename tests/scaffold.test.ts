@@ -107,10 +107,10 @@ describe("scaffoldFiles", () => {
     expect(content).toContain("{{url}}");
   });
 
-  it("updates .llm-wiki/config.json with domains", async () => {
+  it("updates .cask/config.json with domains", async () => {
     const root = await mkdtemp(join(tmpdir(), "scaffold-test-"));
     await scaffoldFiles({ root, domains });
-    const config = JSON.parse(await readFile(join(root, ".llm-wiki/config.json"), "utf8"));
+    const config = JSON.parse(await readFile(join(root, ".cask/config.json"), "utf8"));
     expect(config.domains).toHaveLength(2);
     expect(config.domains[0].id).toBe("tech");
   });
