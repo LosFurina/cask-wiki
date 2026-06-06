@@ -11,7 +11,7 @@ import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
 import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
-import { queryWiki, agentSynthesizeQuery } from "./query.js";
+import { queryWiki } from "./query.js";
 
 export interface CliResult {
   exitCode: number;
@@ -170,13 +170,6 @@ Default workflow:
 
     if (matches.length === 0) {
       return { exitCode: 0, stdout: JSON.stringify([], null, 2) + "\n", stderr: "" };
-    }
-
-    const config = await readConfig(root);
-    if (config.agent?.command && !asJson) {
-      const runner = options.agentRunner ?? new ShellAgentRunner();
-      const answer = await agentSynthesizeQuery(root, query, matches, runner, config.agent.command);
-      return { exitCode: 0, stdout: answer, stderr: "" };
     }
 
     return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
