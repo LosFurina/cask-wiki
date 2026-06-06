@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { initVault, interactivelyReadDomains } from "./init.js";
 import { parseDomainsArg } from "./domains.js";
 import type { DomainDef } from "./domains.js";
-import { lintVault } from "./lint.js";
+import { lintVault, formatLintReport } from "./lint.js";
 import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
 import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
@@ -61,9 +61,10 @@ Commands:
                                         Without agent config, prints prompt for manual use.
                                         With agent config, executes agent and auto-commits.
 
-  lint [path] [--full]               Check vault integrity
+  lint [path] [--full] [--json]            Check vault integrity
                                         Changed-scope (default): checks only dirty files.
     --full                            Full vault check (all wiki pages, all raw files)
+    --json                            Output JSON instead of Markdown report
 
   query [path] <text>                Search wiki pages by text
                                         Returns JSON with path, title, snippet, score.
@@ -118,17 +119,28 @@ Default workflow:
   }
 
   if (command === "lint") {
-    const [first] = rest;
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const full = rest.includes("--full");
+    const asJson = rest.includes("--json");
     const root = first && !first.startsWith("--") ? first : cwd;
     const changedFiles = full ? [] : await getChangedFiles(root);
     const diagnostics = !full && changedFiles.length > 0
       ? await lintVault(root, { mode: "changed", changedFiles })
       : await lintVault(root);
     const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
+
+    if (asJson) {
+      return {
+        exitCode: errors.length > 0 ? 1 : 0,
+        stdout: `${JSON.stringify(diagnostics, null, 2)}\n`,
+        stderr: ""
+      };
+    }
+
+    const report = formatLintReport(diagnostics, []);
     return {
       exitCode: errors.length > 0 ? 1 : 0,
-      stdout: `${JSON.stringify(diagnostics, null, 2)}\n`,
+      stdout: report,
       stderr: ""
     };
   }
