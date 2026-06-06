@@ -23,14 +23,30 @@ git     状态机，每次操作可追溯
 
 ## 快速开始 / Quick Start
 
+### 一行命令安装（推荐）
+
 ```bash
-# 安装
+npm install -g cask-wiki
+```
+
+装完直接使用：
+
+```bash
+cask init ./my-wiki
+cask ingest
+cask query "RAG"
+```
+
+### 从源码安装
+
+```bash
+git clone https://github.com/LosFurina/cask-wiki.git
+cd cask-wiki
 npm install
 npm run build
 npm link
+```
 
-# 创建知识库
-cask init ./my-wiki
 
 # 放一篇原始资料
 echo "# RAG 笔记" > my-wiki/raw/general/articles/rag.md
