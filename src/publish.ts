@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import matter from "gray-matter";
 import fg from "fast-glob";
@@ -16,6 +16,16 @@ interface Relations {
   pages: Record<string, { related: string[]; backlinks: string[]; sources: string[] }>;
 }
 
+export interface PublishOptions {
+  dryRun?: boolean;
+  clean?: boolean;
+}
+
+export interface PublishResult {
+  written: string[];
+  removed: string[];
+}
+
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g;
 const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
 
@@ -24,10 +34,24 @@ async function writeText(path: string, content: string): Promise<void> {
   await writeFile(path, content, "utf8");
 }
 
-export async function publishVault(root: string, out: string): Promise<void> {
+async function listExportedWikiMarkdown(out: string): Promise<string[]> {
+  try {
+    const entries = await readdir(join(out, "wiki"), { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+      .map((entry) => `wiki/${entry.name}`)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+export async function publishVault(root: string, out: string, options: PublishOptions = {}): Promise<PublishResult> {
   const wikiFiles = await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
   const publishable: PublishablePage[] = [];
   const slugByWikiPath = new Map<string, string>();
+  const written: string[] = [];
+  const removed: string[] = [];
 
   for (const wikiPath of wikiFiles) {
     if (managementPages.has(wikiPath)) {
@@ -61,7 +85,11 @@ export async function publishVault(root: string, out: string): Promise<void> {
       return `[${text}](/wiki/${slug}/)`;
     });
     const exported = matter.stringify(rewritten.trimStart(), parsed.data);
-    await writeText(join(out, "wiki", `${page.slug}.md`), exported);
+    const relativeOut = `wiki/${page.slug}.md`;
+    written.push(relativeOut);
+    if (!options.dryRun) {
+      await writeText(join(out, relativeOut), exported);
+    }
   }
 
   const relations: Relations = { pages: {} };
@@ -83,5 +111,22 @@ export async function publishVault(root: string, out: string): Promise<void> {
     }
   }
 
-  await writeText(join(out, "relations.json"), `${JSON.stringify(relations, null, 2)}\n`);
+  written.push("relations.json");
+  if (!options.dryRun) {
+    await writeText(join(out, "relations.json"), `${JSON.stringify(relations, null, 2)}\n`);
+  }
+
+  if (options.clean) {
+    const expected = new Set(written.filter((path) => path.startsWith("wiki/")));
+    for (const existing of await listExportedWikiMarkdown(out)) {
+      if (!expected.has(existing)) {
+        removed.push(existing);
+        if (!options.dryRun) {
+          await rm(join(out, existing), { force: true });
+        }
+      }
+    }
+  }
+
+  return { written, removed };
 }

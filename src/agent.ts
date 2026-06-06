@@ -143,28 +143,7 @@ Rules:
 Ingest workflow:
 1. Read the full raw document.
 2. Decide the domain from the path and content. The initial path-based domain is ${domain}; mark multiple domains only if the source is clearly cross-domain.
-3. Extract 2-3 core takeaways and notable claims from the raw document.
-
-3a. **Output the takeaways to the user in this format:**
-
-\`\`\`
-## 核心要点
-- 要点1
-- 要点2
-- 要点3
-
-## 值得关注的论断
-- 论断1
-
-## 判定的域
-${domain}
-\`\`\`
-
-**Wait for user confirmation before continuing.**
-The user may confirm, modify, or reject the takeaways.
-Once confirmed, proceed with the rest of the workflow.
-
-After confirmation:
+3. Extract 2-3 core takeaways and notable claims from the raw document for your own working context.
 4. Create a source summary page under wiki/${domain}/sources/.
 5. Update or create entity pages under wiki/${domain}/entities/ when the source mentions people, organizations, products, models, tools, or datasets.
 6. Update or create concept pages under wiki/${domain}/concepts/ when the source defines or materially changes concepts, methods, patterns, or practices.

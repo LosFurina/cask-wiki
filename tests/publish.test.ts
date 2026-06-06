@@ -105,4 +105,37 @@ describe("publishVault", () => {
     expect(relations.pages.rag.related).toEqual(["llm-wiki"]);
     expect(relations.pages["llm-wiki"].backlinks).toEqual(["rag"]);
   });
+
+  it("supports dry-run without writing export files", async () => {
+    const root = await makeVault();
+    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
+      published: true,
+      visibility: "public"
+    }), "utf8");
+
+    const result = await publishVault(root, out, { dryRun: true });
+
+    expect(result.written).toContain("wiki/rag.md");
+    expect(result.written).toContain("relations.json");
+    expect(await exists(join(out, "wiki/rag.md"))).toBe(false);
+    expect(await exists(join(out, "relations.json"))).toBe(false);
+  });
+
+  it("cleans stale exported wiki markdown files", async () => {
+    const root = await makeVault();
+    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    await mkdir(join(out, "wiki"), { recursive: true });
+    await writeFile(join(out, "wiki/stale.md"), "# Stale", "utf8");
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
+      published: true,
+      visibility: "public"
+    }), "utf8");
+
+    const result = await publishVault(root, out, { clean: true });
+
+    expect(result.removed).toContain("wiki/stale.md");
+    expect(await exists(join(out, "wiki/stale.md"))).toBe(false);
+    expect(await exists(join(out, "wiki/rag.md"))).toBe(true);
+  });
 });

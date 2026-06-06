@@ -62,6 +62,12 @@ Check the vault:
 llm-wiki lint
 ```
 
+Check the local environment and vault setup:
+
+```bash
+llm-wiki doctor
+```
+
 Publish public pages to Astro:
 
 ```bash
@@ -76,17 +82,20 @@ Normal usage should not require arguments:
 llm-wiki init
 llm-wiki ingest
 llm-wiki query background
+llm-wiki query "background command" --answer
 llm-wiki lint
 llm-wiki publish
+llm-wiki doctor
 ```
 
 The defaults are:
 
 - `init` uses the current directory.
-- `ingest` uses git changed/untracked `raw/**/*.md` files, then commits successful ingest changes.
-- `query` searches local `wiki/**/*.md` pages and returns JSON matches.
+- `ingest` uses git changed/untracked `raw/**/*.md` files, writes an audit record under `.llm-wiki/runs/`, then commits successful ingest changes.
+- `query` searches local `wiki/**/*.md` pages and returns JSON matches. `--answer` returns a local extractive answer with wiki and raw-source citations.
 - `lint` uses changed-scope lint when the git worktree is dirty, otherwise full lint.
 - `publish` reads `publish.out` from `.llm-wiki/config.json`.
+- `doctor` checks git, config, vault structure, agent command, publish output, and search index health.
 
 Arguments exist only as escape hatches:
 
@@ -95,8 +104,12 @@ llm-wiki init ./my-wiki
 llm-wiki init /path/to/vault
 llm-wiki ingest raw/general/articles/foo.md
 llm-wiki query /path/to/vault "background command"
+llm-wiki query "background command" --answer
 llm-wiki lint --full
 llm-wiki publish --out ../site/src/content
+llm-wiki publish --dry-run
+llm-wiki publish --clean
+llm-wiki doctor --json
 ```
 
 ## Domains
@@ -228,6 +241,14 @@ llm-wiki query nohup
 
 This is intentionally simple in v1: it is for finding existing wiki pages, not for asking an LLM to synthesize an answer.
 
+For a citation-oriented local answer, use:
+
+```bash
+llm-wiki query "RAG tradeoffs" --answer
+```
+
+This returns JSON with an extractive `answer`, cited wiki paths, and the raw `sources` declared in each cited page. It does not call an external model.
+
 ## Publish to Astro
 
 Configure the Astro content output once:
@@ -247,6 +268,18 @@ Then publish:
 
 ```bash
 llm-wiki publish
+```
+
+Preview without writing files:
+
+```bash
+llm-wiki publish --dry-run
+```
+
+Remove stale exported wiki markdown files that are no longer publishable:
+
+```bash
+llm-wiki publish --clean
 ```
 
 The exporter writes:
@@ -302,7 +335,20 @@ For Claude:
 
 If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits successfully, the CLI runs changed-scope lint and prints the lint summary. If lint has no errors, the CLI commits the vault-managed paths with a message like `ingest raw sources: raw/general/articles/foo.md`.
 
+Every ingest run writes an audit folder under `.llm-wiki/runs/` with `run.json`, `prompt.md`, `stdout.txt`, and `stderr.txt`.
+
 The automatic commit stages only `.llm-wiki/`, `AGENT*.md`, `schema/`, `raw/`, and `wiki/`. Files outside the vault-managed paths are left alone.
+
+## Doctor
+
+`llm-wiki doctor` checks the local vault environment and reports whether the setup is ready for normal operation.
+
+```bash
+llm-wiki doctor
+llm-wiki doctor --json
+```
+
+It checks git repository presence, config validity, required vault directories, configured agent command availability, publish output writability, and search index freshness.
 
 Built-in command shorthands:
 

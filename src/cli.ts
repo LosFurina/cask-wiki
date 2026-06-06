@@ -13,6 +13,9 @@ import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
 import { queryWiki } from "./query.js";
 import { buildIndex, saveIndex } from "./search.js";
+import { doctorVault, formatDoctorReport } from "./doctor.js";
+import { saveIngestRun } from "./runs.js";
+import { answerWiki } from "./answer.js";
 
 export interface CliResult {
   exitCode: number;
@@ -69,10 +72,15 @@ Commands:
 
   query [path] <text>                Search wiki pages by text
                                         Returns JSON with path, title, snippet, score.
+    --answer                          Return a local extractive answer with citations
 
   publish [path] [--out <dir>]       Export public wiki pages to Astro
                                         Reads publish.out from .llm-wiki/config.json.
     --out <dir>                       Override output directory
+    --dry-run                         Show files that would be written
+    --clean                           Remove stale exported wiki markdown
+
+  doctor [path] [--json]             Check vault environment and configuration
 
   --help, -h                         Show this help
 
@@ -83,6 +91,7 @@ Examples:
   llm-wiki lint --full
   llm-wiki query nohup
   llm-wiki publish --out ../site/src/content
+  llm-wiki doctor --json
 
 Default workflow:
   llm-wiki init
@@ -149,23 +158,54 @@ Default workflow:
   if (command === "publish") {
     const outFlagIndex = rest.indexOf("--out");
     const explicitOut = outFlagIndex >= 0 ? rest[outFlagIndex + 1] : undefined;
-    const root = rest[0] && rest[0] !== "--out" ? rest[0] : cwd;
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const root = first && first !== explicitOut ? first : cwd;
+    const dryRun = rest.includes("--dry-run");
+    const clean = rest.includes("--clean");
     const config = await readConfig(root);
     const out = explicitOut ?? config.publish?.out;
     if (!out) {
       return { exitCode: 1, stdout: "", stderr: "Missing publish.out in .llm-wiki/config.json" };
     }
-    await publishVault(root, out);
-    return { exitCode: 0, stdout: `Published vault to ${out}\n`, stderr: "" };
+    const result = await publishVault(root, out, { dryRun, clean });
+    if (dryRun) {
+      return {
+        exitCode: 0,
+        stdout: `Would publish vault to ${out}\nFiles:\n${result.written.map((path) => `- ${path}`).join("\n")}\n${result.removed.length > 0 ? `Would remove:\n${result.removed.map((path) => `- ${path}`).join("\n")}\n` : ""}`,
+        stderr: ""
+      };
+    }
+    return {
+      exitCode: 0,
+      stdout: `Published vault to ${out}\n${result.removed.length > 0 ? `Removed stale files: ${result.removed.length}\n` : ""}`,
+      stderr: ""
+    };
+  }
+
+  if (command === "doctor") {
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const asJson = rest.includes("--json");
+    const root = first ?? cwd;
+    const report = await doctorVault(root);
+    return {
+      exitCode: report.ok ? 0 : 1,
+      stdout: asJson ? `${JSON.stringify(report, null, 2)}\n` : formatDoctorReport(report),
+      stderr: ""
+    };
   }
 
   if (command === "query") {
     const [first, ...queryParts] = rest.filter((arg) => !arg.startsWith("--"));
     const asJson = rest.includes("--json");
+    const answer = rest.includes("--answer");
     const root = queryParts.length > 0 ? first : cwd;
     const query = queryParts.length > 0 ? queryParts.join(" ") : first;
     if (!query) {
       return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki query <text>" };
+    }
+    if (answer) {
+      const result = await answerWiki(root, query);
+      return { exitCode: 0, stdout: `${JSON.stringify(result, null, 2)}\n`, stderr: "" };
     }
     const matches = await queryWiki(root, query);
 
@@ -193,6 +233,14 @@ Default workflow:
     }
     const dryRunResults = results.filter((result) => result.mode === "dry-run");
     if (dryRunResults.length > 0) {
+      await saveIngestRun({
+        root,
+        record: {
+          rawTargets,
+          mode: "dry-run"
+        },
+        prompt: dryRunResults.map((result) => result.prompt).join("\n---\n")
+      });
       return {
         exitCode: 0,
         stdout: `No agent command configured. Copy the prompt below into your agent, or set .llm-wiki/config.json, for example:\n{ "agent": { "command": "codex" } }\n\n${dryRunResults.map((result) => result.prompt).join("\n---\n")}`,
@@ -201,6 +249,16 @@ Default workflow:
     }
     const failedResult = results.find((result) => result.mode === "executed" && result.output.exitCode !== 0);
     if (failedResult?.mode === "executed") {
+      await saveIngestRun({
+        root,
+        record: {
+          rawTargets,
+          mode: "executed"
+        },
+        prompt: failedResult.prompt,
+        stdout: failedResult.output.stdout,
+        stderr: failedResult.output.stderr
+      });
       return {
         exitCode: failedResult.output.exitCode,
         stdout: failedResult.output.stdout,
@@ -229,6 +287,24 @@ Default workflow:
       const index = await buildIndex(root).catch(() => null);
       if (index) await saveIndex(root, index);
     }
+    await saveIngestRun({
+      root,
+      record: {
+        rawTargets,
+        mode: "executed",
+        lint: {
+          warnings: lintWarnings.length,
+          errors: lintErrors.length
+        },
+        committed: shouldCommit
+      },
+      prompt: results.map((result) => result.prompt).join("\n---\n"),
+      stdout,
+      stderr: results
+        .map((result) => result.mode === "executed" ? result.output.stderr : "")
+        .filter(Boolean)
+        .join("\n")
+    });
     const committed = shouldCommit
       ? await commitVaultManagedChanges(root, `ingest raw sources: ${rawTargets.join(", ")}`)
       : false;

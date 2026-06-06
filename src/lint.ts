@@ -3,7 +3,7 @@ import { join } from "node:path";
 import fg from "fast-glob";
 import type { Diagnostic } from "./diagnostics.js";
 import { relativePosix } from "./paths.js";
-import { validateWikiPage } from "./schema.js";
+import { validateWikiPage, type WikiPage } from "./schema.js";
 import { domainFromRawPath } from "./agent.js";
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
@@ -23,6 +23,69 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
+function expectedTypeFromPath(path: string): WikiPage["type"] | undefined {
+  if (path.includes("/sources/")) return "source";
+  if (path.includes("/concepts/")) return "concept";
+  if (path.includes("/entities/")) return "entity";
+  if (path.includes("/comparisons/")) return "comparison";
+  if (path.includes("/maps/")) return "map";
+  return undefined;
+}
+
+function semanticDiagnostics(page: WikiPage, body: string, path: string): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const expectedType = expectedTypeFromPath(path);
+  if (expectedType && page.type !== expectedType) {
+    diagnostics.push({
+      severity: "warning",
+      code: "page.type_path_mismatch",
+      message: `page type ${page.type} does not match path section ${expectedType}`,
+      path
+    });
+  }
+
+  if (page.published && page.visibility !== "public") {
+    diagnostics.push({
+      severity: "warning",
+      code: "publish.visibility_mismatch",
+      message: "published pages should use visibility: public",
+      path
+    });
+  }
+
+  if (new Date(page.updated).getTime() < new Date(page.created).getTime()) {
+    diagnostics.push({
+      severity: "warning",
+      code: "date.updated_before_created",
+      message: "updated must not be earlier than created",
+      path
+    });
+  }
+
+  if (body.replace(/^#.*$/gm, "").trim().length === 0) {
+    diagnostics.push({
+      severity: "warning",
+      code: "body.empty",
+      message: "wiki page body is empty",
+      path
+    });
+  }
+
+  for (const sourcePath of page.sources) {
+    const sourceDomain = domainFromRawPath(sourcePath);
+    if (sourceDomain && !page.domain.includes(sourceDomain)) {
+      diagnostics.push({
+        severity: "warning",
+        code: "source.domain_mismatch",
+        message: `source domain ${sourceDomain} is not listed in page domains`,
+        path
+      });
+    }
+  }
+
+  return diagnostics;
+}
+
 export async function lintVault(root: string, options: LintOptions = {}): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
   const referencedSources = new Set<string>();
@@ -30,6 +93,9 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
   const wikiFiles = options.mode === "changed"
     ? [...changedFileSet].filter((path) => path.startsWith("wiki/") && path.endsWith(".md"))
     : await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
+  const rawFiles = options.mode === "changed"
+    ? [...changedFileSet].filter((path) => path.startsWith("raw/") && path.endsWith(".md"))
+    : await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
 
   for (const wikiPath of wikiFiles) {
     if (managementPages.has(wikiPath)) {
@@ -42,6 +108,8 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
     diagnostics.push(...validation.diagnostics);
 
     if (validation.page) {
+      diagnostics.push(...semanticDiagnostics(validation.page, validation.body, wikiPath));
+
       for (const sourcePath of validation.page.sources) {
         referencedSources.add(sourcePath);
         if (!(await exists(join(root, sourcePath)))) {
@@ -79,9 +147,22 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
     }
   }
 
-  const rawFiles = options.mode === "changed"
-    ? [...changedFileSet].filter((path) => path.startsWith("raw/") && path.endsWith(".md"))
-    : await fg("raw/**/*.md", { cwd: root, onlyFiles: true });
+  if (options.mode === "changed" && rawFiles.length > 0) {
+    const allWikiFiles = await fg("wiki/**/*.md", { cwd: root, onlyFiles: true });
+    for (const wikiPath of allWikiFiles) {
+      if (managementPages.has(wikiPath)) {
+        continue;
+      }
+      const markdown = await readFile(join(root, wikiPath), "utf8");
+      const validation = validateWikiPage(markdown, wikiPath);
+      if (validation.page) {
+        for (const sourcePath of validation.page.sources) {
+          referencedSources.add(sourcePath);
+        }
+      }
+    }
+  }
+
   const rawDomains = new Set(
     rawFiles
       .map((path) => domainFromRawPath(path))

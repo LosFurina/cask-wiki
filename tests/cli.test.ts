@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -132,6 +132,35 @@ title: "Broken"
     expect(calls[0].prompt).toContain("raw/general/articles/new.md");
     expect(result.stdout).toContain("agent ok");
     expect(result.stdout).toContain("Lint warnings");
+  });
+
+  it("writes an ingest audit run record", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
+    const runner: AgentRunner = {
+      run: async () => ({ exitCode: 0, stdout: "agent ok", stderr: "agent note" })
+    };
+
+    const result = await runCli(["ingest"], { cwd: root, agentRunner: runner });
+    const runDirs = await readdir(join(root, ".llm-wiki/runs"));
+    const runDir = join(root, ".llm-wiki/runs", runDirs[0]);
+    const run = JSON.parse(await readFile(join(runDir, "run.json"), "utf8")) as {
+      rawTargets: string[];
+      mode: string;
+      lint: { warnings: number; errors: number };
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(run.rawTargets).toEqual(["raw/general/articles/new.md"]);
+    expect(run.mode).toBe("executed");
+    expect(run.lint.warnings).toBeGreaterThanOrEqual(0);
+    expect(await readFile(join(runDir, "prompt.md"), "utf8")).toContain("raw/general/articles/new.md");
+    expect(await readFile(join(runDir, "stdout.txt"), "utf8")).toContain("agent ok");
+    expect(await readFile(join(runDir, "stderr.txt"), "utf8")).toContain("agent note");
   });
 
   it("commits successful ingest changes so changed detection has a clean baseline", async () => {
@@ -324,6 +353,40 @@ Run commands in the background with tmux or nohup.
     expect(matches[0].path).toBe("wiki/general/concepts/background-command-execution.md");
   });
 
+  it("answers queries with citations", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
+type: concept
+domain: [general]
+title: "RAG"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/rag.md
+source_count: 1
+related: []
+tags: [retrieval]
+status: active
+confidence: medium
+published: true
+visibility: public
+---
+# RAG
+
+Retrieval augmented generation grounds answers in sources.
+`, "utf8");
+
+    const result = await runCli(["query", "--answer", "retrieval"], { cwd: root });
+    const answer = JSON.parse(result.stdout) as { answer: string; citations: Array<{ wikiPath: string; sources: string[] }> };
+
+    expect(result.exitCode).toBe(0);
+    expect(answer.answer).toContain("Retrieval augmented generation");
+    expect(answer.citations[0].wikiPath).toBe("wiki/general/concepts/rag.md");
+    expect(answer.citations[0].sources).toEqual(["raw/general/articles/rag.md"]);
+  });
+
   it("explains query usage when no search text is provided", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
@@ -371,6 +434,41 @@ visibility: public
     expect(await readFile(join(out, "wiki/rag.md"), "utf8")).toContain("# RAG");
   });
 
+  it("supports publish dry-run from the CLI", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
+      publish: { out }
+    }), "utf8");
+    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
+type: concept
+domain: [general]
+title: "RAG"
+created: 2026-06-03
+updated: 2026-06-03
+sources:
+  - raw/general/articles/rag.md
+source_count: 1
+related: []
+tags: [retrieval]
+status: active
+confidence: medium
+published: true
+visibility: public
+---
+# RAG
+`, "utf8");
+
+    const result = await runCli(["publish", "--dry-run"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("Would publish");
+    expect(result.stdout).toContain("wiki/rag.md");
+    expect(await exists(join(out, "wiki/rag.md"))).toBe(false);
+  });
+
   it("explains missing publish output config", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
@@ -379,5 +477,17 @@ visibility: public
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("Missing publish.out");
+  });
+
+  it("runs doctor as JSON", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["doctor", "--json"], { cwd: root });
+    const report = JSON.parse(result.stdout) as { ok: boolean; checks: Array<{ id: string }> };
+
+    expect(result.exitCode).toBe(0);
+    expect(report.ok).toBe(true);
+    expect(report.checks.map((check) => check.id)).toContain("git.repository");
   });
 });
