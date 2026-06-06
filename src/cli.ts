@@ -11,7 +11,7 @@ import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
 import { commitVaultManagedChanges, getChangedFiles } from "./git.js";
 import { readConfig } from "./config.js";
-import { queryWiki } from "./query.js";
+import { queryWiki, agentSynthesizeQuery } from "./query.js";
 
 export interface CliResult {
   exitCode: number;
@@ -159,13 +159,26 @@ Default workflow:
   }
 
   if (command === "query") {
-    const [first, ...queryParts] = rest;
+    const [first, ...queryParts] = rest.filter((arg) => !arg.startsWith("--"));
+    const asJson = rest.includes("--json");
     const root = queryParts.length > 0 ? first : cwd;
     const query = queryParts.length > 0 ? queryParts.join(" ") : first;
     if (!query) {
       return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki query <text>" };
     }
     const matches = await queryWiki(root, query);
+
+    if (matches.length === 0) {
+      return { exitCode: 0, stdout: JSON.stringify([], null, 2) + "\n", stderr: "" };
+    }
+
+    const config = await readConfig(root);
+    if (config.agent?.command && !asJson) {
+      const runner = options.agentRunner ?? new ShellAgentRunner();
+      const answer = await agentSynthesizeQuery(root, query, matches, runner, config.agent.command);
+      return { exitCode: 0, stdout: answer, stderr: "" };
+    }
+
     return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
   }
 
