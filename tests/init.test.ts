@@ -35,7 +35,6 @@ describe("initVault", () => {
       "wiki/general/comparisons",
       "wiki/general/maps",
       "wiki/maps",
-      "schema",
       "templates",
       ".llm-wiki",
       "AGENT.md",
