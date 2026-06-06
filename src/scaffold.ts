@@ -619,6 +619,26 @@ ${domainDesc}
 `;
 }
 
+function generateGitignore(): string {
+  return `# macOS
+.DS_Store
+**/.DS_Store
+
+# Local app state
+.obsidian/
+
+# Local scratch and cache
+clip
+cache/
+.cache/
+tmp/
+.tmp/
+
+# Logs
+*.log
+`;
+}
+
 export interface ScaffoldInput {
   root: string;
   domains: DomainDef[];
@@ -653,6 +673,7 @@ export async function scaffoldFiles(input: ScaffoldInput): Promise<void> {
   await writeSafe(join(root, "AGENT-workflows.md"), generateAgentWorkflowsMd());
   await writeSafe(join(root, "AGENT-writing.md"), generateAgentWritingMd(domains));
   await writeSafe(join(root, "README.md"), generateReadmeMd(domains));
+  await writeSafe(join(root, ".gitignore"), generateGitignore());
 
   // Write wiki management pages
   await writeSafe(join(root, "wiki/index.md"), generateWikiIndexMd(domains));

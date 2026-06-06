@@ -1,8 +1,12 @@
 import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { ensureDomainStructure, initVault } from "../src/init.js";
+
+const execFileAsync = promisify(execFile);
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -56,6 +60,31 @@ describe("initVault", () => {
     await initVault(root);
 
     await expect(readFile(agentPath, "utf8")).resolves.toBe("custom rules");
+  });
+
+  it("creates a vault gitignore for local noise files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+
+    await initVault(root);
+
+    const { stdout } = await execFileAsync("git", [
+      "check-ignore",
+      ".DS_Store",
+      "raw/general/.DS_Store",
+      ".obsidian/workspace.json",
+      "clip",
+      "cache/tmp.json",
+      ".cache/tmp.json"
+    ], { cwd: root });
+
+    expect(stdout.trim().split("\n")).toEqual([
+      ".DS_Store",
+      "raw/general/.DS_Store",
+      ".obsidian/workspace.json",
+      "clip",
+      "cache/tmp.json",
+      ".cache/tmp.json"
+    ]);
   });
 
   it("creates raw and wiki directories for an additional domain", async () => {

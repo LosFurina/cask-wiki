@@ -229,7 +229,14 @@ Default workflow:
     const runner = options.agentRunner ?? new ShellAgentRunner();
     const results: any[] = [];
     for (const rawPath of rawTargets) {
-      results.push(await runIngestTask(root, rawPath, runner));
+      try {
+        results.push(await runIngestTask(root, rawPath, runner));
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith("Raw file not found:")) {
+          return { exitCode: 1, stdout: "", stderr: error.message };
+        }
+        throw error;
+      }
     }
     const dryRunResults = results.filter((result) => result.mode === "dry-run");
     if (dryRunResults.length > 0) {

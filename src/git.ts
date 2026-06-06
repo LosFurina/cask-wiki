@@ -26,17 +26,22 @@ export async function ensureGitRepository(root: string): Promise<void> {
 }
 
 export async function getChangedFiles(root: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: root });
+  const { stdout } = await execFileAsync("git", ["status", "--porcelain", "-z", "--untracked-files=all"], { cwd: root, encoding: "utf8" });
   return stdout
-    .split("\n")
-    .map((line) => line.trimEnd())
+    .split("\0")
     .filter(Boolean)
-    .map((line) => line.slice(3).replace(/^"|"$/g, ""))
+    .flatMap((entry) => {
+      const status = entry.slice(0, 2);
+      if (status.includes("D")) {
+        return [];
+      }
+      return [entry.slice(3)];
+    })
     .sort();
 }
 
 export async function commitVaultManagedChanges(root: string, message: string): Promise<boolean> {
-  const managedPaths = [".llm-wiki", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "README.md", "schema", "raw", "wiki", "templates"];
+  const managedPaths = [".llm-wiki", ".gitignore", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "README.md", "schema", "raw", "wiki", "templates"];
   const existingManagedPaths = (await Promise.all(managedPaths.map(async (path) => await exists(join(root, path)) ? path : undefined)))
     .filter((path): path is string => Boolean(path));
   if (existingManagedPaths.length === 0) {

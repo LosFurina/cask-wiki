@@ -35,4 +35,27 @@ describe("git helpers", () => {
       "wiki/general/concepts/rag.md"
     ]);
   });
+
+  it("decodes quoted non-ascii paths from git status", async () => {
+    const root = await makeRepo();
+    await mkdir(join(root, "raw/general/articles"), { recursive: true });
+    await writeFile(join(root, "raw/general/articles/Infra 八股.md"), "raw", "utf8");
+
+    const changed = await getChangedFiles(root);
+
+    expect(changed).toEqual(["raw/general/articles/Infra 八股.md"]);
+  });
+
+  it("does not return deleted files as ingest candidates", async () => {
+    const root = await makeRepo();
+    await mkdir(join(root, "raw/general/articles"), { recursive: true });
+    await writeFile(join(root, "raw/general/articles/old.md"), "raw", "utf8");
+    await execFileAsync("git", ["add", "."], { cwd: root });
+    await execFileAsync("git", ["commit", "-m", "initial"], { cwd: root });
+    await execFileAsync("git", ["rm", "raw/general/articles/old.md"], { cwd: root });
+
+    const changed = await getChangedFiles(root);
+
+    expect(changed).toEqual([]);
+  });
 });

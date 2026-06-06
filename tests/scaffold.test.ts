@@ -60,6 +60,18 @@ describe("scaffoldFiles", () => {
     expect(content).toContain("raw/");
   });
 
+  it("generates a vault gitignore for local noise files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "scaffold-test-"));
+    await scaffoldFiles({ root, domains });
+
+    const content = await readFile(join(root, ".gitignore"), "utf8");
+
+    expect(content).toContain(".DS_Store");
+    expect(content).toContain(".obsidian/");
+    expect(content).toContain("clip");
+    expect(content).toContain("cache/");
+  });
+
   it("generates wiki index, log, hot pages", async () => {
     const root = await mkdtemp(join(tmpdir(), "scaffold-test-"));
     await scaffoldFiles({ root, domains });

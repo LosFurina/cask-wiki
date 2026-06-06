@@ -283,6 +283,16 @@ visibility: private
     expect(result.stdout).toContain("raw/general/articles/new.md");
   });
 
+  it("returns a friendly ingest error for missing explicit raw files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+
+    const result = await runCli(["ingest", "raw/general/articles/missing.md"], { cwd: root });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Raw file not found: raw/general/articles/missing.md");
+  });
+
   it("queries wiki pages by local text search", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });
