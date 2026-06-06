@@ -30,20 +30,20 @@ npm run build
 npm link
 
 # 创建知识库
-llm-wiki init ./my-wiki
+cask init ./my-wiki
 
 # 放一篇原始资料
 echo "# RAG 笔记" > my-wiki/raw/general/articles/rag.md
 
 # 摄入
 cd my-wiki
-llm-wiki ingest
+cask ingest
 
 # 搜索
-llm-wiki query RAG
+cask query RAG
 
 # 诊断
-llm-wiki doctor
+cask doctor
 ```
 
 ---
@@ -73,11 +73,11 @@ llm-wiki doctor
 
 ```
 1. 收集 → 把文章放到 raw/<domain>/articles/
-2. 摄入 → llm-wiki ingest → Agent 自动写 wiki 页面
+2. 摄入 → cask ingest → Agent 自动写 wiki 页面
 3. 阅读 → 在 vault 下跑 pi，直接问问题
-4. 搜索 → llm-wiki query <关键词>
-5. 体检 → llm-wiki doctor + llm-wiki lint
-6. 发布 → llm-wiki publish
+4. 搜索 → cask query <关键词>
+5. 体检 → cask doctor + cask lint
+6. 发布 → cask publish
 ```
 
 ---
@@ -86,12 +86,12 @@ llm-wiki doctor
 
 | 命令 | 常见用法 |
 |------|---------|
-| `init` | `llm-wiki init ./vault` / `--domains "tech:技术,work:工作"` |
-| `ingest` | `llm-wiki ingest` / `llm-wiki ingest raw/ai/articles/foo.md` |
-| `lint` | `llm-wiki lint` / `--full` / `--json` |
-| `query` | `llm-wiki query "RAG"` / `llm-wiki query "tmux vs nohup" --answer` |
-| `publish` | `llm-wiki publish` / `--out ../site/src/content` / `--dry-run` |
-| `doctor` | `llm-wiki doctor` / `--json` |
+| `init` | `cask init ./vault` / `--domains "tech:技术,work:工作"` |
+| `ingest` | `cask ingest` / `cask ingest raw/ai/articles/foo.md` |
+| `lint` | `cask lint` / `--full` / `--json` |
+| `query` | `cask query "RAG"` / `cask query "tmux vs nohup" --answer` |
+| `publish` | `cask publish` / `--out ../site/src/content` / `--dry-run` |
+| `doctor` | `cask doctor` / `--json` |
 
 详细说明 → [docs/reference/commands.md](docs/reference/commands.md)
 
@@ -151,7 +151,7 @@ my-wiki/
 
 ## Agent 集成 / Agent Integration
 
-`llm-wiki ingest` 支持通过 stdin 传递 prompt 给外部 Agent：
+`cask ingest` 支持通过 stdin 传递 prompt 给外部 Agent：
 
 | Agent | 配置值 | 说明 |
 |-------|--------|------|
@@ -180,7 +180,7 @@ npm run typecheck # 类型检查
 ## 致谢 / Credits
 
 - [Andrej Karpathy](https://gist.github.com/karpathy/1dd0294ef9567971c1e4348a90d69285) — LLM Wiki 范式提出者
-- [llm-wiki-init](https://github.com/obra/superpowers/tree/main/skills/llm-wiki-init) — 参考实现
+- [cask-init](https://github.com/obra/superpowers/tree/main/skills/cask-init) — 参考实现
 - [Superpowers](https://github.com/obra/superpowers) — 驱动本项目的技能系统
 
 ## License

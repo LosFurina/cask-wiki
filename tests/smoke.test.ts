@@ -9,7 +9,7 @@ describe("project setup", () => {
   it("shows help with --help flag", async () => {
     const result = await runCli(["--help"]);
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Usage: llm-wiki <command> [options]");
+    expect(result.stdout).toContain("Usage: cask <command> [options]");
     expect(result.stdout).toContain("init");
     expect(result.stdout).toContain("ingest");
     expect(result.stdout).toContain("lint");

@@ -138,7 +138,7 @@ Rules:
 - Use frontmatter domain: [${domain}] unless the source is clearly cross-domain.
 - Keep factual claims traceable to raw/ sources.
 - Preserve human editorial notes when updating wiki pages.
-- Run llm-wiki lint after changes and fix any errors.
+- Run cask lint after changes and fix any errors.
 
 Ingest workflow:
 1. Read the full raw document.
@@ -198,7 +198,7 @@ For each affected page:
 
 Do NOT delete any wiki pages. Use status: deprecated if orphaned.
 Update wiki/log.md and wiki/hot.md with a note about the removal.
-Run llm-wiki lint after changes and fix any errors.
+Run cask lint after changes and fix any errors.
 `
   };
 }

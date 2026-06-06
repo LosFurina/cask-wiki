@@ -11,7 +11,7 @@ sources:
   - raw/general/articles/rag.md
 source_count: 1
 related:
-  - wiki/general/concepts/llm-wiki.md
+  - wiki/general/concepts/cask.md
 tags: [retrieval]
 status: active
 confidence: medium

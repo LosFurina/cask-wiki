@@ -23,14 +23,14 @@ async function exists(path: string): Promise<boolean> {
 describe("runCli", () => {
   it("runs main when invoked through an npm link symlink", () => {
     const modulePath = "/repo/dist/src/cli.js";
-    const binPath = "/node/bin/llm-wiki";
+    const binPath = "/node/bin/cask";
     const realpath = (path: string) => path === binPath ? modulePath : path;
 
     expect(shouldRunMain(modulePath, binPath, realpath)).toBe(true);
   });
 
   it("runs init", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
 
     const result = await runCli(["init", root]);
 
@@ -39,7 +39,7 @@ describe("runCli", () => {
   });
 
   it("emits init progress when a reporter is provided", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
 
     const result = await runCli(["init"], { cwd: root, progress });
@@ -50,7 +50,7 @@ describe("runCli", () => {
   });
 
   it("defaults init to the current working directory and initializes git-backed config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
 
     const result = await runCli(["init"], { cwd: root });
 
@@ -61,7 +61,7 @@ describe("runCli", () => {
   });
 
   it("refuses default init in an existing code project", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "app" }), "utf8");
     await mkdir(join(root, "src"), { recursive: true });
 
@@ -69,12 +69,12 @@ describe("runCli", () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("Refusing to initialize a vault in an existing project directory");
-    expect(result.stderr).toContain("llm-wiki init ./my-wiki");
+    expect(result.stderr).toContain("cask init ./my-wiki");
     expect(await exists(join(root, "wiki/index.md"))).toBe(false);
   });
 
   it("defaults lint to changed mode when the git worktree is dirty", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
     await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
@@ -96,7 +96,7 @@ title: "Broken"
   });
 
   it("defaults ingest to changed raw files from git", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
 
@@ -108,7 +108,7 @@ title: "Broken"
   });
 
   it("defaults ingest supports non-general raw domains", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await mkdir(join(root, "raw/ai/articles"), { recursive: true });
     await writeFile(join(root, "raw/ai/articles/model.md"), "# Model raw", "utf8");
@@ -122,7 +122,7 @@ title: "Broken"
   });
 
   it("executes configured agent and runs lint after ingest", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
       agent: { command: "codex" }
@@ -147,7 +147,7 @@ title: "Broken"
   });
 
   it("emits ingest progress while running the agent", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
@@ -169,7 +169,7 @@ title: "Broken"
   });
 
   it("writes an ingest audit run record", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
       agent: { command: "codex" }
@@ -198,7 +198,7 @@ title: "Broken"
   });
 
   it("commits successful ingest changes so changed detection has a clean baseline", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
     await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
@@ -243,7 +243,7 @@ visibility: private
   });
 
   it("does not auto-commit files outside the vault-managed paths", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
     await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
@@ -286,7 +286,7 @@ visibility: private
   });
 
   it("fails ingest when the configured agent exits unsuccessfully", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
       agent: { command: "codex" }
@@ -305,7 +305,7 @@ visibility: private
   });
 
   it("explains dry-run ingest when no agent command is configured", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, "raw/general/articles/new.md"), "# New raw", "utf8");
 
@@ -318,7 +318,7 @@ visibility: private
   });
 
   it("returns a friendly ingest error for missing explicit raw files", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
 
@@ -330,7 +330,7 @@ visibility: private
   });
 
   it("queries wiki pages by local text search", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
     await writeFile(join(root, "wiki/general/concepts/background-command-execution.md"), `---
@@ -360,7 +360,7 @@ This page discusses something else.
   });
 
   it("uses body text rather than frontmatter for query snippets", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await mkdir(join(root, "wiki/general/entities"), { recursive: true });
     await writeFile(join(root, "wiki/general/entities/nohup.md"), `---
@@ -381,7 +381,7 @@ nohup keeps a command running after hangup.
   });
 
   it("queries from a vault subdirectory by passing the vault root", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
     await writeFile(join(root, "wiki/general/concepts/background-command-execution.md"), `---
@@ -400,7 +400,7 @@ Run commands in the background with tmux or nohup.
   });
 
   it("answers queries with citations", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
     await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
@@ -434,18 +434,18 @@ Retrieval augmented generation grounds answers in sources.
   });
 
   it("explains query usage when no search text is provided", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
 
     const result = await runCli(["query"], { cwd: root });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("Usage: llm-wiki query <text>");
+    expect(result.stderr).toContain("Usage: cask query <text>");
   });
 
   it("defaults publish output from vault config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
       vault: ".",
@@ -481,8 +481,8 @@ visibility: public
   });
 
   it("supports publish dry-run from the CLI", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({
       publish: { out }
@@ -516,8 +516,8 @@ visibility: public
   });
 
   it("emits publish progress", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-cli-out-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-cli-out-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, ".llm-wiki/config.json"), JSON.stringify({ publish: { out } }), "utf8");
@@ -531,7 +531,7 @@ visibility: public
   });
 
   it("explains missing publish output config", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
 
     const result = await runCli(["publish"], { cwd: root });
@@ -541,7 +541,7 @@ visibility: public
   });
 
   it("runs doctor as JSON", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
 
     const result = await runCli(["doctor", "--json"], { cwd: root });
@@ -553,7 +553,7 @@ visibility: public
   });
 
   it("emits full lint progress", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
 
@@ -565,7 +565,7 @@ visibility: public
   });
 
   it("emits doctor progress", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
 
@@ -577,7 +577,7 @@ visibility: public
   });
 
   it("emits query answer progress", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
     await runCli(["init"], { cwd: root });
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
@@ -610,7 +610,7 @@ Retrieval augmented generation grounds answers in sources.
   });
 
   it("suppresses progress with --quiet", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     const progress = createBufferedProgressReporter();
 
     const result = await runCli(["init", "--quiet"], { cwd: root, progress });

@@ -36,16 +36,16 @@ vault 根目录路径，相对于配置文件所在位置。
 - `name` — 中文名称，如 `"技术学习"`
 - `description` — 描述，如 `"编程、架构、工具链"`
 
-由 `llm-wiki init --domains` 或交互式输入自动生成。
+由 `cask init --domains` 或交互式输入自动生成。
 
 ### agent.command
 类型: string，可选
 
 外部 Agent 的命令。支持内置 shorthand（`"pi -p"` / `"claude"` / `"codex"`）或任意 shell 命令。
 
-不配置时，`llm-wiki ingest` 走 dry-run 模式。
+不配置时，`cask ingest` 走 dry-run 模式。
 
 ### publish.out
 类型: string，可选
 
-Astro 发布输出目录路径。配置后 `llm-wiki publish` 可不加 `--out` 参数直接运行。
+Astro 发布输出目录路径。配置后 `cask publish` 可不加 `--out` 参数直接运行。

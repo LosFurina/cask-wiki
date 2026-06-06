@@ -32,7 +32,7 @@ src/
 ```
 用户放入 raw/*.md
   ↓
-llm-wiki ingest
+cask ingest
   ↓
 git status 检测变更 + 已删除文件
   ↓
@@ -57,7 +57,7 @@ git commit
 ### query 流程
 
 ```
-llm-wiki query "关键词"
+cask query "关键词"
   ↓
 tokenizer(query) → ["关键", "词"]
   ↓
@@ -73,7 +73,7 @@ TF-IDF 打分 → 排序 → top 20
 ### publish 流程
 
 ```
-llm-wiki publish
+cask publish
   ↓
 扫描 wiki/**/*.md
   ↓

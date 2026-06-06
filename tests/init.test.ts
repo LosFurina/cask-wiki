@@ -19,7 +19,7 @@ async function exists(path: string): Promise<boolean> {
 
 describe("initVault", () => {
   it("creates a default general-domain vault structure", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-init-"));
 
     await initVault(root);
 
@@ -52,7 +52,7 @@ describe("initVault", () => {
   });
 
   it("does not overwrite existing files", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-init-"));
     const agentPath = join(root, "AGENT.md");
     await writeFile(agentPath, "custom rules", "utf8");
 
@@ -62,7 +62,7 @@ describe("initVault", () => {
   });
 
   it("creates a vault gitignore for local noise files", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-init-"));
 
     await initVault(root);
 
@@ -87,7 +87,7 @@ describe("initVault", () => {
   });
 
   it("creates raw and wiki directories for an additional domain", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-init-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-init-"));
 
     await ensureDomainStructure(root, "ai");
 

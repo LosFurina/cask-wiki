@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { discoverRawIngestTargets, domainFromRawPath, prepareIngestTask, resolveAgentInvocation, runIngestTask, type AgentRunner } from "../src/agent.js";
 
 async function makeVault(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "llm-wiki-agent-"));
+  const root = await mkdtemp(join(tmpdir(), "cask-agent-"));
   await mkdir(join(root, "raw/general/articles"), { recursive: true });
   await mkdir(join(root, ".llm-wiki"), { recursive: true });
   await writeFile(join(root, "AGENT.md"), "# Agent Rules", "utf8");
@@ -70,7 +70,7 @@ describe("agent ingest task boundary", () => {
     expect(task.prompt).toContain("raw/general/articles/rag.md");
     expect(task.prompt).toContain("Treat raw/ as read-only");
     expect(task.prompt).toContain("Write updates only under wiki/");
-    expect(task.prompt).toContain("Run llm-wiki lint after changes");
+    expect(task.prompt).toContain("Run cask lint after changes");
   });
 
   it("uses a generic agent workflow prompt based on the original ingest rules", async () => {

@@ -1,6 +1,6 @@
 # 快速入门
 
-`llm-wiki` 是一个本地优先的 CLI 工具，基于 [Andrej Karpathy 的 LLM Wiki 范式](https://gist.github.com/karpathy/1dd0294ef9567971c1e4348a90d69285)，将原始资料「编译」成结构化的个人知识库。
+`cask` 是一个本地优先的 CLI 工具，基于 [Andrej Karpathy 的 LLM Wiki 范式](https://gist.github.com/karpathy/1dd0294ef9567971c1e4348a90d69285)，将原始资料「编译」成结构化的个人知识库。
 
 核心模型非常简单：
 
@@ -14,11 +14,11 @@ git     状态机 —— 每次操作可追溯
 
 ```
 收集 → 把文章放到 raw/ 下
-摄入 → llm-wiki ingest → Agent 自动写 wiki 页面
+摄入 → cask ingest → Agent 自动写 wiki 页面
 阅读 → 在 vault 下直接问 LLM
-搜索 → llm-wiki query <关键词>
-体检 → llm-wiki doctor + llm-wiki lint
-发布 → llm-wiki publish
+搜索 → cask query <关键词>
+体检 → cask doctor + cask lint
+发布 → cask publish
 ```
 
 ---
@@ -37,7 +37,7 @@ git     状态机 —— 每次操作可追溯
 ```bash
 # 克隆仓库
 git clone <repo-url>
-cd karpathy-llm-wiki
+cd karpathy-cask
 
 # 安装依赖
 npm install
@@ -52,7 +52,7 @@ npm link
 验证安装：
 
 ```bash
-llm-wiki --help
+cask --help
 ```
 
 看到命令列表和示例即表示安装成功。
@@ -65,17 +65,17 @@ llm-wiki --help
 
 ```bash
 # 单域（默认域名为 general/通用）
-llm-wiki init ./my-wiki
+cask init ./my-wiki
 ```
 
 ```bash
 # 多域 —— 按主题隔离知识
-llm-wiki init ./my-wiki --domains "tech:技术学习,work:工作记录"
+cask init ./my-wiki --domains "tech:技术学习,work:工作记录"
 ```
 
 ```bash
 # 交互式 —— TTY 下无参数运行，会提示输入
-llm-wiki init
+cask init
 ```
 
 > `--domains` 参数格式：逗号分隔的 `"域ID:域名称"` 对。域 ID 用于目录命名（如 `raw/tech/`），域名称用于显示和文档。
@@ -199,7 +199,7 @@ cp ~/Downloads/rag-notes.md my-wiki/raw/general/articles/
 cd my-wiki
 
 # 无 Agent 配置 → 打印 prompt，手动复制给 LLM
-llm-wiki ingest
+cask ingest
 ```
 
 输出示例：
@@ -234,7 +234,7 @@ No agent command configured. Copy the prompt below into your agent...
 配置后再次运行：
 
 ```bash
-llm-wiki ingest
+cask ingest
 ```
 
 工具会自动将 prompt 传给 Agent，Agent 返回的 wiki 内容会被写入对应的 `wiki/` 目录。
@@ -251,7 +251,7 @@ llm-wiki ingest
 8. **审计** —— 将 prompt、stdout、stderr 记录到 `.llm-wiki/runs/` 下
 9. **git commit** —— lint 无错误时自动提交变更
 
-> 可以指定单篇文件：`llm-wiki ingest raw/tech/articles/foo.md`
+> 可以指定单篇文件：`cask ingest raw/tech/articles/foo.md`
 
 ---
 
@@ -259,7 +259,7 @@ llm-wiki ingest
 
 ```bash
 # 基础搜索 —— 返回 JSON 结果
-llm-wiki query "tmux"
+cask query "tmux"
 ```
 
 输出示例：
@@ -277,14 +277,14 @@ llm-wiki query "tmux"
 
 ```bash
 # 中文搜索
-llm-wiki query "RAG 是什么"
+cask query "RAG 是什么"
 ```
 
 搜索引擎支持中英文混合搜索（中文 unigram+bigram 分词），零外部依赖，基于倒排索引和 TF-IDF 打分。
 
 ```bash
 # 带本地摘要的回答
-llm-wiki query "tmux vs nohup" --answer
+cask query "tmux vs nohup" --answer
 ```
 
 `--answer` 模式返回本地提取式答案，包含来源引用。
@@ -322,7 +322,7 @@ Agent 会遵循 AGENT 规则文件中的行为规范：
 
 ```bash
 # Markdown 格式报告
-llm-wiki doctor
+cask doctor
 ```
 
 输出示例：
@@ -345,7 +345,7 @@ llm-wiki doctor
 
 ```bash
 # JSON 格式
-llm-wiki doctor --json
+cask doctor --json
 ```
 
 `doctor` 检查的项目：
@@ -362,17 +362,17 @@ llm-wiki doctor --json
 
 ```bash
 # 只检查变更文件（默认）
-llm-wiki lint
+cask lint
 ```
 
 ```bash
 # 全量检查
-llm-wiki lint --full
+cask lint --full
 ```
 
 ```bash
 # JSON 格式输出
-llm-wiki lint --json
+cask lint --json
 ```
 
 `lint` 检查清单（分三级）：
@@ -421,12 +421,12 @@ llm-wiki lint --json
 
 ```bash
 # 实际发布
-llm-wiki publish
+cask publish
 ```
 
 ```bash
 # 预览（只显示会写入哪些文件）
-llm-wiki publish --dry-run
+cask publish --dry-run
 ```
 
 输出示例：
@@ -440,7 +440,7 @@ Files:
 
 ```bash
 # 清理过期文件（移除已删除页面对应的 Astro 文件）
-llm-wiki publish --clean
+cask publish --clean
 ```
 
 ### 发布规则

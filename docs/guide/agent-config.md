@@ -32,7 +32,7 @@
 
 ## 无 Agent 模式（Dry-run）
 
-不配置 `agent.command` 时，`llm-wiki ingest` 打印 prompt 并退出。用户可手动复制到任意 Agent 执行。
+不配置 `agent.command` 时，`cask ingest` 打印 prompt 并退出。用户可手动复制到任意 Agent 执行。
 
 ## 在 vault 下直接使用 Agent
 

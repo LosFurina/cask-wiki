@@ -1,10 +1,10 @@
 {
-  "name": "karpathy-llm-wiki",
+  "name": "cask-wiki",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "llm-wiki": "./dist/src/cli.js"
+    "cask": "./dist/src/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

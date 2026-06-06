@@ -56,7 +56,7 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   if (!command || command === "--help" || command === "-h") {
     return {
       exitCode: 0,
-      stdout: `Usage: llm-wiki <command> [options]
+      stdout: `Usage: cask <command> [options]
 
 Commands:
   init [path] [--domains <list>]    Initialize a vault at the given path
@@ -93,21 +93,21 @@ Commands:
   --help, -h                         Show this help
 
 Examples:
-  llm-wiki init ./my-wiki
-  llm-wiki init --domains "tech:技术学习,work:工作"
-  llm-wiki ingest
-  llm-wiki ingest --quiet
-  llm-wiki lint --full
-  llm-wiki query nohup
-  llm-wiki query "RAG tradeoffs" --answer
-  llm-wiki publish --out ../site/src/content
-  llm-wiki doctor --json
+  cask init ./my-wiki
+  cask init --domains "tech:技术学习,work:工作"
+  cask ingest
+  cask ingest --quiet
+  cask lint --full
+  cask query nohup
+  cask query "RAG tradeoffs" --answer
+  cask publish --out ../site/src/content
+  cask doctor --json
 
 Default workflow:
-  llm-wiki init
-  llm-wiki ingest
-  llm-wiki lint
-  llm-wiki publish
+  cask init
+  cask ingest
+  cask lint
+  cask publish
 `,
       stderr: ""
     };
@@ -123,7 +123,7 @@ Default workflow:
       return {
         exitCode: 1,
         stdout: "",
-        stderr: "Refusing to initialize a vault in an existing project directory. Choose an explicit vault path, for example: llm-wiki init ./my-wiki"
+        stderr: "Refusing to initialize a vault in an existing project directory. Choose an explicit vault path, for example: cask init ./my-wiki"
       };
     }
 
@@ -230,7 +230,7 @@ Default workflow:
     const root = queryParts.length > 0 ? first : cwd;
     const query = queryParts.length > 0 ? queryParts.join(" ") : first;
     if (!query) {
-      return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki query <text>" };
+      return { exitCode: 1, stdout: "", stderr: "Usage: cask query <text>" };
     }
     if (answer) {
       progress.step("Searching wiki pages");
@@ -394,7 +394,7 @@ Default workflow:
     };
   }
 
-  return { exitCode: 1, stdout: "", stderr: "Unknown command. Run 'llm-wiki --help' for usage." };
+  return { exitCode: 1, stdout: "", stderr: "Unknown command. Run 'cask --help' for usage." };
 }
 
 export function shouldRunMain(

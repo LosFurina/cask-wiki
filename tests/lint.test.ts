@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { lintVault } from "../src/lint.js";
 
 async function makeVault(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "llm-wiki-lint-"));
+  const root = await mkdtemp(join(tmpdir(), "cask-lint-"));
   await mkdir(join(root, "raw/general/articles"), { recursive: true });
   await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
   await mkdir(join(root, "wiki/general/sources"), { recursive: true });
@@ -28,7 +28,7 @@ function conceptPage(overrides: Partial<{
   const title = overrides.title ?? "RAG";
   const body = overrides.body ?? "See [[wiki/general/concepts/missing-link.md]].";
   const sources = overrides.sources ?? ["raw/general/articles/rag.md"];
-  const related = overrides.related ?? ["wiki/general/concepts/llm-wiki.md"];
+  const related = overrides.related ?? ["wiki/general/concepts/cask.md"];
   const domain = overrides.domain ?? ["general"];
 
   return `---
@@ -73,7 +73,7 @@ describe("lintVault", () => {
     expect(diagnostics).toContainEqual({
       severity: "warning",
       code: "related.missing",
-      message: "related path does not exist: wiki/general/concepts/llm-wiki.md",
+      message: "related path does not exist: wiki/general/concepts/cask.md",
       path: "wiki/general/concepts/rag.md"
     });
   });
@@ -81,7 +81,7 @@ describe("lintVault", () => {
   it("reports broken wikilinks as warnings", async () => {
     const root = await makeVault();
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
-    await writeFile(join(root, "wiki/general/concepts/llm-wiki.md"), conceptPage({ title: "LLM Wiki", body: "" }), "utf8");
+    await writeFile(join(root, "wiki/general/concepts/cask.md"), conceptPage({ title: "LLM Wiki", body: "" }), "utf8");
     await writeFile(join(root, "wiki/general/concepts/rag.md"), conceptPage(), "utf8");
 
     const diagnostics = await lintVault(root);

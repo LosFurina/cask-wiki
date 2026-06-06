@@ -7,7 +7,7 @@ import { answerWiki } from "../src/answer.js";
 
 describe("answerWiki", () => {
   it("builds a local extractive answer with wiki and raw citations", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-answer-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-answer-"));
     await mkdir(join(root, "raw/general/articles"), { recursive: true });
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");

@@ -4,7 +4,7 @@
 
 English documentation is being prepared.
 
-For now, please refer to the [Chinese documentation](../README.md) or run `llm-wiki --help`.
+For now, please refer to the [Chinese documentation](../README.md) or run `cask --help`.
 
 ---
 
@@ -15,9 +15,9 @@ npm install
 npm run build
 npm link
 
-llm-wiki init ./my-wiki
-llm-wiki ingest
-llm-wiki query "topic"
+cask init ./my-wiki
+cask ingest
+cask query "topic"
 ```
 
 ---

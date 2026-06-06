@@ -259,7 +259,7 @@ function generateAgentWorkflowsMd(): string {
 当人类提问时：
 
 1. 先读 \`wiki/index.md\` 了解知识库全貌
-2. 对于模糊或关键词查询，先用 \`llm-wiki query <关键词>\` 搜索相关页面
+2. 对于模糊或关键词查询，先用 \`cask query <关键词>\` 搜索相关页面
    - 搜索引擎使用 TF-IDF 打分，返回按相关度排序的 JSON 结果
    - 结果包含路径、标题、摘要片段、匹配分
    - 支持中英文混合搜索（中文 unigram+bigram）
@@ -609,10 +609,10 @@ ${domainDesc}
 ## 日常使用
 
 1. **收集**：看到好文章 → Web Clipper 剪藏到 \`raw/<domain>/\`
-2. **摄入**：运行 \`llm-wiki ingest\` 让 LLM 处理新资料
-3. **查询**：直接问 LLM，或运行 \`llm-wiki query <关键词>\`
-4. **体检**：运行 \`llm-wiki lint\` 检查知识库健康
-5. **发布**：运行 \`llm-wiki publish\` 导出到 Astro
+2. **摄入**：运行 \`cask ingest\` 让 LLM 处理新资料
+3. **查询**：直接问 LLM，或运行 \`cask query <关键词>\`
+4. **体检**：运行 \`cask lint\` 检查知识库健康
+5. **发布**：运行 \`cask publish\` 导出到 Astro
 
 ## 核心原则
 

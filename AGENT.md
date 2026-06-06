@@ -1,10 +1,10 @@
 # LLM Wiki — Agent Guide
 
-You are working on the `karpathy-llm-wiki` CLI tool. Read this before making any changes.
+You are working on the `karpathy-cask` CLI tool. Read this before making any changes.
 
 ## What This Is
 
-A TypeScript CLI (`llm-wiki`) that creates and maintains a local-first LLM Wiki knowledge base. Turns raw markdown files into a structured Obsidian wiki with LLM assistance.
+A TypeScript CLI (`cask`) that creates and maintains a local-first LLM Wiki knowledge base. Turns raw markdown files into a structured Obsidian wiki with LLM assistance.
 
 ## Quick Start
 
@@ -12,7 +12,7 @@ A TypeScript CLI (`llm-wiki`) that creates and maintains a local-first LLM Wiki 
 npm install
 npm run build
 npm link
-llm-wiki --help
+cask --help
 ```
 
 ## Test
@@ -62,7 +62,7 @@ See `docs/development/architecture.md` for full detail.
 There are two directories you might encounter:
 
 - **Project root** (this directory): the CLI source code, `src/`, `tests/`
-- **Vault**: a user's wiki directory created by `llm-wiki init`, has `raw/`, `wiki/`, `AGENT*.md`
+- **Vault**: a user's wiki directory created by `cask init`, has `raw/`, `wiki/`, `AGENT*.md`
 
 The vault is NOT this directory. If someone asks you to modify their vault, `cd` to it first.
 

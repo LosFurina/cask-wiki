@@ -15,7 +15,7 @@ async function exists(path: string): Promise<boolean> {
 }
 
 async function makeVault(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "llm-wiki-publish-"));
+  const root = await mkdtemp(join(tmpdir(), "cask-publish-"));
   await mkdir(join(root, "raw/general/articles"), { recursive: true });
   await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
   await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
@@ -43,18 +43,18 @@ visibility: ${options.visibility}
 
 # ${title}
 
-See [[wiki/general/concepts/llm-wiki.md]].
+See [[wiki/general/concepts/cask.md]].
 `;
 }
 
 describe("publishVault", () => {
   it("exports only public published wiki pages", async () => {
     const root = await makeVault();
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
     await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
       published: true,
       visibility: "public",
-      related: ["wiki/general/concepts/llm-wiki.md"]
+      related: ["wiki/general/concepts/cask.md"]
     }), "utf8");
     await writeFile(join(root, "wiki/general/concepts/private.md"), page("Private", {
       published: true,
@@ -74,7 +74,7 @@ describe("publishVault", () => {
 
   it("rewrites Obsidian wikilinks to Astro routes", async () => {
     const root = await makeVault();
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
     await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
       published: true,
       visibility: "public"
@@ -83,18 +83,18 @@ describe("publishVault", () => {
     await publishVault(root, out);
 
     const exported = await readFile(join(out, "wiki/rag.md"), "utf8");
-    expect(exported).toContain("[LLM Wiki](/wiki/llm-wiki/)");
+    expect(exported).toContain("[Cask](/wiki/cask/)");
   });
 
   it("generates static relation metadata", async () => {
     const root = await makeVault();
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
     await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
       published: true,
       visibility: "public",
-      related: ["wiki/general/concepts/llm-wiki.md"]
+      related: ["wiki/general/concepts/cask.md"]
     }), "utf8");
-    await writeFile(join(root, "wiki/general/concepts/llm-wiki.md"), page("LLM Wiki", {
+    await writeFile(join(root, "wiki/general/concepts/cask.md"), page("LLM Wiki", {
       published: true,
       visibility: "public"
     }), "utf8");
@@ -102,13 +102,13 @@ describe("publishVault", () => {
     await publishVault(root, out);
 
     const relations = JSON.parse(await readFile(join(out, "relations.json"), "utf8"));
-    expect(relations.pages.rag.related).toEqual(["llm-wiki"]);
-    expect(relations.pages["llm-wiki"].backlinks).toEqual(["rag"]);
+    expect(relations.pages.rag.related).toEqual(["cask"]);
+    expect(relations.pages["cask"].backlinks).toEqual(["rag"]);
   });
 
   it("supports dry-run without writing export files", async () => {
     const root = await makeVault();
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
     await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
       published: true,
       visibility: "public"
@@ -124,7 +124,7 @@ describe("publishVault", () => {
 
   it("cleans stale exported wiki markdown files", async () => {
     const root = await makeVault();
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-astro-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
     await mkdir(join(out, "wiki"), { recursive: true });
     await writeFile(join(out, "wiki/stale.md"), "# Stale", "utf8");
     await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {

@@ -48,8 +48,8 @@ visibility: private
 
 describe("v1 closed loop", () => {
   it("initializes, lints, and publishes a public wiki page", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-e2e-vault-"));
-    const out = await mkdtemp(join(tmpdir(), "llm-wiki-e2e-out-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-e2e-vault-"));
+    const out = await mkdtemp(join(tmpdir(), "cask-e2e-out-"));
 
     expect((await runCli(["init", root])).exitCode).toBe(0);
     await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw RAG", "utf8");

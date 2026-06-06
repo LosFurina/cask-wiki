@@ -20,7 +20,7 @@ async function exists(path: string): Promise<boolean> {
 
 describe("doctorVault", () => {
   it("reports vault environment checks", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-doctor-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-doctor-"));
     await execFileAsync("git", ["init"], { cwd: root });
     await mkdir(join(root, ".llm-wiki"), { recursive: true });
     await mkdir(join(root, "raw/general/articles"), { recursive: true });
@@ -54,7 +54,7 @@ describe("doctorVault", () => {
   });
 
   it("reports invalid config and missing vault structure", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-doctor-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-doctor-"));
     await mkdir(join(root, ".llm-wiki"), { recursive: true });
     await writeFile(join(root, ".llm-wiki/config.json"), "{ invalid", "utf8");
 
@@ -76,7 +76,7 @@ describe("doctorVault", () => {
   });
 
   it("formats a readable markdown report", async () => {
-    const root = await mkdtemp(join(tmpdir(), "llm-wiki-doctor-"));
+    const root = await mkdtemp(join(tmpdir(), "cask-doctor-"));
     const report = await doctorVault(root);
 
     const markdown = formatDoctorReport(report);

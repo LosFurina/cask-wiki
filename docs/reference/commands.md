@@ -2,7 +2,7 @@
 
 ## 概览
 
-`llm-wiki` 提供以下命令：
+`cask` 提供以下命令：
 
 | 命令 | 功能 |
 |------|------|
@@ -26,7 +26,7 @@
 创建 vault（知识库目录），包括目录结构、AGENT 规则文件、wiki 管理页面、模板和配置文件。
 
 ```bash
-llm-wiki init [path] [--domains <list>]
+cask init [path] [--domains <list>]
 ```
 
 ### 参数
@@ -63,13 +63,13 @@ llm-wiki init [path] [--domains <list>]
 
 ```bash
 # 当前目录创建单域 vault（TTY 下交互式输入域）
-llm-wiki init
+cask init
 
 # 指定路径，单域
-llm-wiki init ./my-wiki
+cask init ./my-wiki
 
 # 多域
-llm-wiki init ./my-wiki --domains "tech:技术学习,work:工作记录,ai:人工智能"
+cask init ./my-wiki --domains "tech:技术学习,work:工作记录,ai:人工智能"
 
 # 拒绝场景：在已有代码项目中未指定路径
 # 输出: Refusing to initialize a vault in an existing project directory.
@@ -82,7 +82,7 @@ llm-wiki init ./my-wiki --domains "tech:技术学习,work:工作记录,ai:人工
 检测 `raw/` 中新增、修改或删除的文件，生成结构化 prompt 交给 LLM Agent，由 Agent 创建或更新对应的 wiki 页面。Ingest 是核心流程。
 
 ```bash
-llm-wiki ingest [path] [file]
+cask ingest [path] [file]
 ```
 
 ### 参数
@@ -142,16 +142,16 @@ llm-wiki ingest [path] [file]
 
 ```bash
 # 自动检测并处理所有变更文件
-llm-wiki ingest
+cask ingest
 
 # 指定单篇文件
-llm-wiki ingest raw/tech/articles/tmux-notes.md
+cask ingest raw/tech/articles/tmux-notes.md
 
 # 指定 vault 路径和单篇文件
-llm-wiki ingest ./my-wiki raw/general/articles/foo.md
+cask ingest ./my-wiki raw/general/articles/foo.md
 
 # 静默模式（不输出进度）
-llm-wiki ingest --quiet
+cask ingest --quiet
 ```
 
 ---
@@ -161,7 +161,7 @@ llm-wiki ingest --quiet
 检查 vault 的完整性，分三级评估：P0 数据完整性、P1 知识图谱健康、P2 内容质量。
 
 ```bash
-llm-wiki lint [path] [--full] [--json]
+cask lint [path] [--full] [--json]
 ```
 
 ### 参数
@@ -246,16 +246,16 @@ _无问题_
 
 ```bash
 # changed-scope（默认，仅检查 git 变更文件）
-llm-wiki lint
+cask lint
 
 # 全量检查
-llm-wiki lint --full
+cask lint --full
 
 # JSON 输出
-llm-wiki lint --json
+cask lint --json
 
 # 指定 vault 路径
-llm-wiki lint ./my-wiki --full
+cask lint ./my-wiki --full
 ```
 
 ---
@@ -265,7 +265,7 @@ llm-wiki lint ./my-wiki --full
 通过搜索引擎搜索 wiki 页面。支持中英文混合搜索，基于倒排索引和 TF-IDF 打分。
 
 ```bash
-llm-wiki query [path] <text> [--answer] [--json]
+cask query [path] <text> [--answer] [--json]
 ```
 
 ### 参数
@@ -314,19 +314,19 @@ llm-wiki query [path] <text> [--answer] [--json]
 
 ```bash
 # 基础搜索（JSON 输出）
-llm-wiki query "tmux"
+cask query "tmux"
 
 # 中文搜索
-llm-wiki query "RAG 是什么"
+cask query "RAG 是什么"
 
 # 带本地摘要答案
-llm-wiki query "tmux vs nohup" --answer
+cask query "tmux vs nohup" --answer
 
 # 指定 vault 路径
-llm-wiki query ./my-wiki "transformer"
+cask query ./my-wiki "transformer"
 
 # 指定 vault 路径 + --answer
-llm-wiki query ./my-wiki "attention mechanism" --answer
+cask query ./my-wiki "attention mechanism" --answer
 ```
 
 ---
@@ -336,7 +336,7 @@ llm-wiki query ./my-wiki "attention mechanism" --answer
 将 wiki 页面导出为 Astro 内容文件，用于搭建公开知识库站点。只导出 `published: true` 且 `visibility: public` 的页面，自动重写 Obsidian wikilink 为 Astro 路由格式。
 
 ```bash
-llm-wiki publish [path] [--out <dir>] [--dry-run] [--clean]
+cask publish [path] [--out <dir>] [--dry-run] [--clean]
 ```
 
 ### 参数
@@ -374,22 +374,22 @@ llm-wiki publish [path] [--out <dir>] [--dry-run] [--clean]
 
 ```bash
 # 实际发布（使用 config.json 中的 publish.out）
-llm-wiki publish
+cask publish
 
 # 指定输出目录
-llm-wiki publish --out ../astro-site/src/content
+cask publish --out ../astro-site/src/content
 
 # 预览
-llm-wiki publish --dry-run
+cask publish --dry-run
 
 # 清理过期文件
-llm-wiki publish --clean
+cask publish --clean
 
 # 预览 + 清理（列出将删除的文件）
-llm-wiki publish --dry-run --clean
+cask publish --dry-run --clean
 
 # 指定 vault 路径和输出目录
-llm-wiki publish ./my-wiki --out ../site/src/content
+cask publish ./my-wiki --out ../site/src/content
 ```
 
 ---
@@ -399,7 +399,7 @@ llm-wiki publish ./my-wiki --out ../site/src/content
 诊断 vault 环境，检查各项配置和依赖是否就绪。
 
 ```bash
-llm-wiki doctor [path] [--json]
+cask doctor [path] [--json]
 ```
 
 ### 参数
@@ -459,13 +459,13 @@ llm-wiki doctor [path] [--json]
 
 ```bash
 # Markdown 格式报告
-llm-wiki doctor
+cask doctor
 
 # JSON 格式
-llm-wiki doctor --json
+cask doctor --json
 
 # 指定 vault 路径
-llm-wiki doctor ./my-wiki --json
+cask doctor ./my-wiki --json
 ```
 
 ---
@@ -475,8 +475,8 @@ llm-wiki doctor ./my-wiki --json
 显示帮助信息，包含所有命令的用法和示例。
 
 ```bash
-llm-wiki --help
-llm-wiki -h
+cask --help
+cask -h
 ```
 
 ### 输出内容
@@ -491,8 +491,8 @@ llm-wiki -h
 ### 示例
 
 ```bash
-llm-wiki --help
-llm-wiki -h
+cask --help
+cask -h
 ```
 
 ---
@@ -503,17 +503,17 @@ llm-wiki -h
 
 ```bash
 # 1. 创建 vault
-llm-wiki init ./my-wiki --domains "tech:技术学习,work:工作"
+cask init ./my-wiki --domains "tech:技术学习,work:工作"
 
 # 2. 摄入 raw 文件（自动检测变更）
 cd ./my-wiki
-llm-wiki ingest
+cask ingest
 
 # 3. 检查完整性
-llm-wiki lint --full
+cask lint --full
 
 # 4. 发布到 Astro
-llm-wiki publish --out ../site/src/content
+cask publish --out ../site/src/content
 ```
 
 ## 审计日志结构

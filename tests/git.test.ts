@@ -9,7 +9,7 @@ import { getChangedFiles } from "../src/git.js";
 const execFileAsync = promisify(execFile);
 
 async function makeRepo(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "llm-wiki-git-"));
+  const root = await mkdtemp(join(tmpdir(), "cask-git-"));
   await execFileAsync("git", ["init"], { cwd: root });
   await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: root });
   await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: root });
