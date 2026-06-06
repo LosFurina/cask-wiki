@@ -43,6 +43,55 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   const [command, ...rest] = args;
   const cwd = options.cwd ?? process.cwd();
 
+  if (!command || command === "--help" || command === "-h") {
+    return {
+      exitCode: 0,
+      stdout: `Usage: llm-wiki <command> [options]
+
+Commands:
+  init [path] [--domains <list>]    Initialize a vault at the given path
+                                        Creates directory structure, AGENT files,
+                                        wiki management pages, dashboard, templates.
+                                        Default: single-domain 'general'.
+    --domains <list>                  Comma-separated domains, e.g. "tech:技术,work:工作"
+                                        Without --domains, prompts interactively (TTY only)
+
+  ingest [path] [file]               Prepare ingest task for changed raw files
+                                        Detects git-changed raw/*.md files.
+                                        Without agent config, prints prompt for manual use.
+                                        With agent config, executes agent and auto-commits.
+
+  lint [path] [--full]               Check vault integrity
+                                        Changed-scope (default): checks only dirty files.
+    --full                            Full vault check (all wiki pages, all raw files)
+
+  query [path] <text>                Search wiki pages by text
+                                        Returns JSON with path, title, snippet, score.
+
+  publish [path] [--out <dir>]       Export public wiki pages to Astro
+                                        Reads publish.out from .llm-wiki/config.json.
+    --out <dir>                       Override output directory
+
+  --help, -h                         Show this help
+
+Examples:
+  llm-wiki init ./my-wiki
+  llm-wiki init --domains "tech:技术学习,work:工作"
+  llm-wiki ingest
+  llm-wiki lint --full
+  llm-wiki query nohup
+  llm-wiki publish --out ../site/src/content
+
+Default workflow:
+  llm-wiki init
+  llm-wiki ingest
+  llm-wiki lint
+  llm-wiki publish
+`,
+      stderr: ""
+    };
+  }
+
   if (command === "init") {
     const [explicitRoot] = rest.filter((arg) => !arg.startsWith("--"));
     const domainsFlagIndex = rest.indexOf("--domains");
@@ -165,7 +214,7 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
     };
   }
 
-  return { exitCode: 1, stdout: "", stderr: "Usage: llm-wiki <init|lint|publish|ingest|query> ..." };
+  return { exitCode: 1, stdout: "", stderr: "Unknown command. Run 'llm-wiki --help' for usage." };
 }
 
 export function shouldRunMain(
