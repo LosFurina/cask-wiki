@@ -258,9 +258,13 @@ function generateAgentWorkflowsMd(): string {
 
 当人类提问时：
 
-1. 先读 \`wiki/index.md\` 定位相关页面（可能跨域）
-2. 读取相关页面
-3. 综合回答，**必须引用来源**（格式：\`(来源: [[wiki/<domain>/sources/xxx]])\`）
+1. 先读 \`wiki/index.md\` 了解知识库全貌
+2. 对于模糊或关键词查询，先用 \`llm-wiki query <关键词>\` 搜索相关页面
+   - 搜索引擎使用 TF-IDF 打分，返回按相关度排序的 JSON 结果
+   - 结果包含路径、标题、摘要片段、匹配分
+   - 支持中英文混合搜索（中文 unigram+bigram）
+3. 读取相关页面
+4. 综合回答，**必须引用来源**（格式：\`(来源: [[wiki/<domain>/sources/xxx]])\`）
 4. 如果回答有价值，建议是否反哺为 wiki 新页面
 
 ### 查询反哺规则
