@@ -476,6 +476,7 @@ _暂无_
 }
 
 function generateDashboardMd(domains: DomainDef[]): string {
+  const t = today();
   const domainQueries = domains
     .map((d) => {
       return `## ${emojiFor(d.id)} ${d.name}最新
@@ -489,7 +490,23 @@ LIMIT 10
     })
     .join("\n\n");
 
-  return `# 📊 Wiki 仪表盘
+  return `---
+type: map
+domain: [${domains.map((d) => d.id).join(", ")}]
+title: "Wiki 仪表盘"
+created: ${t}
+updated: ${t}
+sources: []
+source_count: 0
+related: []
+tags: [dashboard]
+status: active
+confidence: high
+published: false
+visibility: private
+---
+
+# 📊 Wiki 仪表盘
 
 > 由 Dataview 插件驱动，自动更新。
 
@@ -610,25 +627,35 @@ export interface ScaffoldInput {
 export async function scaffoldFiles(input: ScaffoldInput): Promise<void> {
   const { root, domains } = input;
 
+  // Helper to write files without overwriting existing ones
+  const writeSafe = async (path: string, content: string): Promise<void> => {
+    await writeFile(path, content, { encoding: "utf8", flag: "wx" }).catch((error: unknown) => {
+      if (error instanceof Error && "code" in error && error.code === "EEXIST") {
+        return; // skip existing files
+      }
+      throw error;
+    });
+  };
+
   // Write AGENT files
-  await writeFile(join(root, "AGENT.md"), generateAgentMd(domains), "utf8");
-  await writeFile(join(root, "AGENT-schema.md"), generateAgentSchemaMd(), "utf8");
-  await writeFile(join(root, "AGENT-workflows.md"), generateAgentWorkflowsMd(), "utf8");
-  await writeFile(join(root, "AGENT-writing.md"), generateAgentWritingMd(domains), "utf8");
-  await writeFile(join(root, "README.md"), generateReadmeMd(domains), "utf8");
+  await writeSafe(join(root, "AGENT.md"), generateAgentMd(domains));
+  await writeSafe(join(root, "AGENT-schema.md"), generateAgentSchemaMd());
+  await writeSafe(join(root, "AGENT-workflows.md"), generateAgentWorkflowsMd());
+  await writeSafe(join(root, "AGENT-writing.md"), generateAgentWritingMd(domains));
+  await writeSafe(join(root, "README.md"), generateReadmeMd(domains));
 
   // Write wiki management pages
-  await writeFile(join(root, "wiki/index.md"), generateWikiIndexMd(domains), "utf8");
-  await writeFile(join(root, "wiki/log.md"), generateWikiLogMd(domains), "utf8");
-  await writeFile(join(root, "wiki/hot.md"), generateWikiHotMd(domains), "utf8");
+  await writeSafe(join(root, "wiki/index.md"), generateWikiIndexMd(domains));
+  await writeSafe(join(root, "wiki/log.md"), generateWikiLogMd(domains));
+  await writeSafe(join(root, "wiki/hot.md"), generateWikiHotMd(domains));
 
   // Write dashboard
   await mkdir(join(root, "wiki/maps"), { recursive: true });
-  await writeFile(join(root, "wiki/maps/dashboard.md"), generateDashboardMd(domains), "utf8");
+  await writeSafe(join(root, "wiki/maps/dashboard.md"), generateDashboardMd(domains));
 
   // Write templates
   await mkdir(join(root, "templates"), { recursive: true });
-  await writeFile(join(root, "templates/web-clipper.md"), generateWebClipperMd(), "utf8");
+  await writeSafe(join(root, "templates/web-clipper.md"), generateWebClipperMd());
 
   // Write config
   const configPath = join(root, ".llm-wiki/config.json");

@@ -305,6 +305,25 @@ nohup keeps a command running after hangup.
     expect(matches[0].snippet).toBe("# nohup");
   });
 
+  it("queries from a vault subdirectory by passing the vault root", async () => {
+    const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
+    await runCli(["init"], { cwd: root });
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, "wiki/general/concepts/background-command-execution.md"), `---
+title: "Background command execution"
+---
+# Background command execution
+
+Run commands in the background with tmux or nohup.
+`, "utf8");
+
+    const result = await runCli(["query", root, "nohup"], { cwd: join(root, "wiki") });
+    const matches = JSON.parse(result.stdout) as Array<{ path: string }>;
+
+    expect(result.exitCode).toBe(0);
+    expect(matches[0].path).toBe("wiki/general/concepts/background-command-execution.md");
+  });
+
   it("explains query usage when no search text is provided", async () => {
     const root = await mkdtemp(join(tmpdir(), "llm-wiki-cli-"));
     await runCli(["init"], { cwd: root });

@@ -36,7 +36,7 @@ export async function getChangedFiles(root: string): Promise<string[]> {
 }
 
 export async function commitVaultManagedChanges(root: string, message: string): Promise<boolean> {
-  const managedPaths = [".llm-wiki", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "schema", "raw", "wiki"];
+  const managedPaths = [".llm-wiki", "AGENT.md", "AGENT-workflows.md", "AGENT-schema.md", "AGENT-writing.md", "README.md", "schema", "raw", "wiki", "templates"];
   const existingManagedPaths = (await Promise.all(managedPaths.map(async (path) => await exists(join(root, path)) ? path : undefined)))
     .filter((path): path is string => Boolean(path));
   if (existingManagedPaths.length === 0) {

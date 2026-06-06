@@ -3,7 +3,9 @@ import { realpathSync } from "node:fs";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { initVault } from "./init.js";
+import { initVault, interactivelyReadDomains } from "./init.js";
+import { parseDomainsArg } from "./domains.js";
+import type { DomainDef } from "./domains.js";
 import { lintVault } from "./lint.js";
 import { publishVault } from "./publish.js";
 import { discoverRawIngestTargets, runIngestTask, ShellAgentRunner, type AgentRunner } from "./agent.js";
@@ -42,7 +44,9 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
   const cwd = options.cwd ?? process.cwd();
 
   if (command === "init") {
-    const [explicitRoot] = rest;
+    const [explicitRoot] = rest.filter((arg) => !arg.startsWith("--"));
+    const domainsFlagIndex = rest.indexOf("--domains");
+    const domainsArg = domainsFlagIndex >= 0 ? rest[domainsFlagIndex + 1] : undefined;
     const root = explicitRoot ?? cwd;
     if (!explicitRoot && await looksLikeCodeProject(root) && !(await exists(join(root, ".llm-wiki/config.json")))) {
       return {
@@ -51,7 +55,16 @@ export async function runCli(args: string[], options: CliOptions = {}): Promise<
         stderr: "Refusing to initialize a vault in an existing project directory. Choose an explicit vault path, for example: llm-wiki init ./my-wiki"
       };
     }
-    await initVault(root);
+
+    let domains: DomainDef[] | undefined;
+    if (domainsArg) {
+      domains = parseDomainsArg(domainsArg);
+    } else if (process.stdout.isTTY && process.stdin.isTTY && !explicitRoot) {
+      // Interactive mode when no path or --domains given and running in a terminal
+      domains = await interactivelyReadDomains();
+    }
+
+    await initVault(root, domains);
     return { exitCode: 0, stdout: `Initialized vault at ${root}\n`, stderr: "" };
   }
 

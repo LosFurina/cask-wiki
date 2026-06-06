@@ -7,7 +7,7 @@ import { validateWikiPage } from "./schema.js";
 import { domainFromRawPath } from "./agent.js";
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g;
-const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
+const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md", "wiki/maps/dashboard.md"]);
 
 export interface LintOptions {
   mode?: "full" | "changed";
