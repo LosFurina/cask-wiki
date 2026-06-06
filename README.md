@@ -1,402 +1,188 @@
 # Karpathy LLM Wiki
 
-Local-first LLM Wiki CLI for turning saved raw sources into an Obsidian-friendly wiki and an Astro-publishable public knowledge site.
+> 本地优先的 LLM Wiki CLI——把原始资料「编译」成结构化的个人知识库。  
+> Local-first LLM Wiki CLI — compile raw sources into a structured personal knowledge base.
 
-The product model is simple:
+[English →](docs/en/README.md)
 
-- `raw/` is the immutable source of truth. Humans add files here; agents should only read it.
-- `wiki/` is the compiled knowledge layer. Agents maintain it, humans can edit it.
-- `git` is the state machine. Changed raw files drive ingest, changed wiki files drive changed lint, and every agent edit is auditable.
+---
 
-## Install
+## 这是什么 / What is this
+
+基于 [Andrej Karpathy 的 LLM Wiki 范式](https://gist.github.com/karpathy/1dd0294ef9567971c1e4348a90d69285)，让 LLM 把知识「编译」成持久的 Wiki，而非每次临时检索（RAG）。
+
+### 核心模型
+
+```
+raw/    原始资料，你放进去，可写
+wiki/   编译后的知识，LLM 维护，你阅读
+git     状态机，每次操作可追溯
+```
+
+---
+
+## 快速开始 / Quick Start
 
 ```bash
+# 安装
 npm install
 npm run build
-```
-
-For local development, run the built CLI directly:
-
-```bash
-node dist/src/cli.js init ./my-wiki
-```
-
-Or link it globally:
-
-```bash
 npm link
+
+# 创建知识库
 llm-wiki init ./my-wiki
-```
 
-## Quick Start
+# 放一篇原始资料
+echo "# RAG 笔记" > my-wiki/raw/general/articles/rag.md
 
-Create a vault:
-
-```bash
-llm-wiki init ./my-wiki
+# 摄入
 cd my-wiki
-```
-
-This creates the vault structure, initializes `git` if needed, and writes `.llm-wiki/config.json`.
-
-`llm-wiki init` with no path is only for an empty directory that you want to become a vault. If the current directory looks like an existing code project, the CLI refuses to initialize there and asks for an explicit vault path.
-
-Add a source:
-
-```bash
-mkdir -p raw/general/articles
-cp ~/Downloads/rag-notes.md raw/general/articles/rag-notes.md
-```
-
-Prepare ingest work for the changed raw files:
-
-```bash
 llm-wiki ingest
-```
 
-In v1, ingest generates a tool-agnostic task prompt for a general agent. You decide whether to run that task with Codex, Claude, Cursor, Gemini CLI, or another agent. The prompt tells the agent to read `raw/`, write only under `wiki/`, preserve human edits, follow the ingest workflow, and run lint after changes.
+# 搜索
+llm-wiki query RAG
 
-Check the vault:
-
-```bash
-llm-wiki lint
-```
-
-Check the local environment and vault setup:
-
-```bash
+# 诊断
 llm-wiki doctor
 ```
 
-Publish public pages to Astro:
+---
 
-```bash
-llm-wiki publish
+## 功能 / Features
+
+| 命令 | 说明 |
+|------|------|
+| `init` | 初始化 vault：目录结构 + AGENT 规则文件 + 管理页面 |
+| `ingest` | 摄入 raw 文件 → Agent 写 wiki 页面 → lint → commit |
+| `lint` | 检查 vault 完整性（schema/来源/引用），输出 Markdown 报告 |
+| `query` | 本地搜索引擎，TF-IDF 打分，支持中英文混合搜索 |
+| `publish` | 导出 public wiki 页面到 Astro 站点 |
+| `doctor` | 诊断 vault 环境（git/config/agent/索引） |
+
+### 核心特性
+
+- **中英文搜索引擎** — 倒排索引 + TF-IDF，中文 unigram+bigram，零外部依赖
+- **多域支持** — `--domains "tech:技术,work:工作"`，按域隔离知识
+- **Agent 集成** — 支持 pi、Claude Code、Codex 等任意 Agent 执行 ingest
+- **自动审计** — 每次 ingest 记录 prompt/stdout/stderr 到 `.llm-wiki/runs/`
+- **Git 驱动** — 自动 commit，每次操作可回滚
+
+---
+
+## 日常工作流 / Daily Workflow
+
+```
+1. 收集 → 把文章放到 raw/<domain>/articles/
+2. 摄入 → llm-wiki ingest → Agent 自动写 wiki 页面
+3. 阅读 → 在 vault 下跑 pi，直接问问题
+4. 搜索 → llm-wiki query <关键词>
+5. 体检 → llm-wiki doctor + llm-wiki lint
+6. 发布 → llm-wiki publish
 ```
 
-## Default Workflow
+---
 
-Normal usage should not require arguments:
+## 命令参考 / Command Reference
 
-```bash
-llm-wiki init
-llm-wiki ingest
-llm-wiki query background
-llm-wiki query "background command" --answer
-llm-wiki lint
-llm-wiki publish
-llm-wiki doctor
+| 命令 | 常见用法 |
+|------|---------|
+| `init` | `llm-wiki init ./vault` / `--domains "tech:技术,work:工作"` |
+| `ingest` | `llm-wiki ingest` / `llm-wiki ingest raw/ai/articles/foo.md` |
+| `lint` | `llm-wiki lint` / `--full` / `--json` |
+| `query` | `llm-wiki query "RAG"` / `llm-wiki query "tmux vs nohup" --answer` |
+| `publish` | `llm-wiki publish` / `--out ../site/src/content` / `--dry-run` |
+| `doctor` | `llm-wiki doctor` / `--json` |
+
+详细说明 → [docs/reference/commands.md](docs/reference/commands.md)
+
+---
+
+## 目录结构 / Vault Layout
+
 ```
-
-The defaults are:
-
-- `init` uses the current directory.
-- `ingest` uses git changed/untracked `raw/**/*.md` files, writes an audit record under `.llm-wiki/runs/`, then commits successful ingest changes.
-- `query` searches local `wiki/**/*.md` pages and returns JSON matches. `--answer` returns a local extractive answer with wiki and raw-source citations.
-- `lint` uses changed-scope lint when the git worktree is dirty, otherwise full lint.
-- `publish` reads `publish.out` from `.llm-wiki/config.json`.
-- `doctor` checks git, config, vault structure, agent command, publish output, and search index health.
-
-Arguments exist only as escape hatches:
-
-```bash
-llm-wiki init ./my-wiki
-llm-wiki init /path/to/vault
-llm-wiki ingest raw/general/articles/foo.md
-llm-wiki query /path/to/vault "background command"
-llm-wiki query "background command" --answer
-llm-wiki lint --full
-llm-wiki publish --out ../site/src/content
-llm-wiki publish --dry-run
-llm-wiki publish --clean
-llm-wiki doctor --json
-```
-
-## Domains
-
-Domains are path-based. A raw file under `raw/<domain>/...` belongs to that domain by default.
-
-Example:
-
-```bash
-mkdir -p raw/ai/articles
-cp ~/Downloads/model-notes.md raw/ai/articles/model-notes.md
-
-llm-wiki ingest
-```
-
-The ingest prompt will detect `ai` from `raw/ai/articles/model-notes.md`, create the matching `wiki/ai/` directories if needed, and tell the agent to write domain pages under `wiki/ai/`.
-
-The expected domain structure is:
-
-```text
-raw/ai/articles/
-raw/ai/papers/
-raw/ai/transcripts/
-raw/ai/data/
-raw/ai/assets/
-wiki/ai/sources/
-wiki/ai/concepts/
-wiki/ai/entities/
-wiki/ai/comparisons/
-wiki/ai/maps/
-```
-
-`llm-wiki lint` warns when a `raw/<domain>` exists without a matching `wiki/<domain>` directory.
-
-## Vault Layout
-
-```text
-.
-├── raw/
+my-wiki/
+├── raw/              ← 原始资料（你放，LLM 只读）
 │   └── general/
 │       ├── articles/
 │       ├── papers/
-│       ├── transcripts/
-│       ├── data/
 │       └── assets/
-├── wiki/
+├── wiki/             ← 知识层（LLM 维护，你阅读）
 │   ├── general/
-│   │   ├── sources/
-│   │   ├── concepts/
-│   │   ├── entities/
-│   │   ├── comparisons/
-│   │   └── maps/
-│   ├── index.md
-│   ├── log.md
-│   └── hot.md
-├── schema/
+│   │   ├── sources/       ← 来源摘要页
+│   │   ├── concepts/      ← 概念定义页
+│   │   ├── entities/      ← 实体/人物/工具页
+│   │   ├── comparisons/   ← 对比分析页（查询反哺）
+│   │   └── maps/          ← 主题导航页（查询反哺）
+│   ├── index.md           ← 总索引
+│   ├── log.md             ← 操作日志
+│   ├── hot.md             ← 会话热缓存
+│   └── maps/dashboard.md  ← Dataview 仪表盘
+├── AGENT.md               ← LLM 主规则
+├── AGENT-schema.md         ← 页面格式规范
+├── AGENT-workflows.md      ← 工作流（ingest/query/lint）
+├── AGENT-writing.md        ← 写作规范 + 标签体系
 ├── templates/
-├── .llm-wiki/
-│   └── config.json
-├── AGENT.md
-├── AGENT-schema.md
-├── AGENT-writing.md
-└── AGENT-workflows.md
+│   └── web-clipper.md      ← Obsidian Web Clipper 模板
+└── .llm-wiki/
+    ├── config.json          ← CLI 配置
+    ├── search-index.json    ← 搜索引擎缓存
+    └── runs/                ← ingest 审计日志
 ```
 
-## Page Schema
-
-Wiki knowledge pages use YAML frontmatter so the CLI, Obsidian, agents, and Astro can agree on structure.
-
-Example:
-
-```md
----
-type: concept
-domain: [general]
-title: "RAG"
-created: 2026-06-03
-updated: 2026-06-03
-sources:
-  - raw/general/articles/rag-notes.md
-source_count: 1
-related: []
-tags: [retrieval]
-status: active
-confidence: medium
-published: true
-visibility: public
 ---
 
-# RAG
+## 配置 / Configuration
 
-Source-backed summary.
-```
-
-Important fields:
-
-- `sources` must point to files under `raw/`.
-- `source_count` must match `sources.length`.
-- `published: true` plus `visibility: public` is required for Astro export.
-- `visibility: private` is never exported.
-
-## Lint
-
-`llm-wiki lint` is a safety gate, not busywork.
-
-When the git worktree is dirty, lint checks the changed scope:
-
-- changed wiki page schema
-- changed raw files that are not referenced by wiki pages
-- source paths
-- related paths
-- Obsidian `[[wikilink]]` targets
-
-When the worktree is clean, lint checks the whole vault.
-
-Force full lint:
-
-```bash
-llm-wiki lint --full
-```
-
-## Query
-
-`llm-wiki query <text>` performs a local text search over `wiki/**/*.md` and returns JSON results with `path`, `title`, `snippet`, and `score`.
-
-```bash
-llm-wiki query nohup
-```
-
-This is intentionally simple in v1: it is for finding existing wiki pages, not for asking an LLM to synthesize an answer.
-
-For a citation-oriented local answer, use:
-
-```bash
-llm-wiki query "RAG tradeoffs" --answer
-```
-
-This returns JSON with an extractive `answer`, cited wiki paths, and the raw `sources` declared in each cited page. It does not call an external model.
-
-## Publish to Astro
-
-Configure the Astro content output once:
+编辑 `.llm-wiki/config.json`：
 
 ```json
 {
   "vault": ".",
   "domain": "general",
-  "agent": {},
-  "publish": {
-    "out": "../my-astro-site/src/content"
-  }
+  "domains": [{ "id": "general", "name": "通用", "description": "通用知识库" }],
+  "agent": { "command": "pi -p" },
+  "publish": { "out": "../site/src/content" }
 }
 ```
 
-Then publish:
+详细说明 → [docs/reference/configuration.md](docs/reference/configuration.md)
+
+---
+
+## Agent 集成 / Agent Integration
+
+`llm-wiki ingest` 支持通过 stdin 传递 prompt 给外部 Agent：
+
+| Agent | 配置值 | 说明 |
+|-------|--------|------|
+| pi | `"pi -p"` | 本机，无需额外配置 |
+| Claude Code | `"claude"` | 内置 shorthand |
+| Codex | `"codex"` | 内置 shorthand（sandbox 模式） |
+| 自定义 | `"my-agent --flag"` | 走 shell 模式 |
+
+详细说明 → [docs/guide/agent-config.md](docs/guide/agent-config.md)
+
+---
+
+## 开发 / Development
 
 ```bash
-llm-wiki publish
+npm test          # 运行全部测试（124+ tests）
+npm run build     # TypeScript 编译
+npm run typecheck # 类型检查
 ```
 
-Preview without writing files:
+架构说明 → [docs/development/architecture.md](docs/development/architecture.md)
+搜索引擎设计 → [docs/development/search-engine.md](docs/development/search-engine.md)
 
-```bash
-llm-wiki publish --dry-run
-```
+---
 
-Remove stale exported wiki markdown files that are no longer publishable:
+## 致谢 / Credits
 
-```bash
-llm-wiki publish --clean
-```
+- [Andrej Karpathy](https://gist.github.com/karpathy/1dd0294ef9567971c1e4348a90d69285) — LLM Wiki 范式提出者
+- [llm-wiki-init](https://github.com/obra/superpowers/tree/main/skills/llm-wiki-init) — 参考实现
+- [Superpowers](https://github.com/obra/superpowers) — 驱动本项目的技能系统
 
-The exporter writes:
+## License
 
-```text
-../my-astro-site/src/content/
-├── wiki/
-│   └── <slug>.md
-└── relations.json
-```
-
-It rewrites Obsidian wikilinks such as:
-
-```md
-[[wiki/general/concepts/llm-wiki.md]]
-```
-
-into Astro routes:
-
-```md
-[LLM Wiki](/wiki/llm-wiki/)
-```
-
-## Agent Boundary
-
-`llm-wiki ingest` prepares the prompt for an external agent. It does not require WorkBuddy, direct API keys, or built-in model providers.
-
-The CLI owns the vault contract and prompt generation. The user chooses the agent: Codex, Claude, Cursor, Gemini CLI, or another local/remote agent.
-
-### Agent config
-
-Edit `.llm-wiki/config.json` to record the intended external agent command.
-
-For Codex:
-
-```json
-{
-  "agent": {
-    "command": "codex"
-  }
-}
-```
-
-For Claude:
-
-```json
-{
-  "agent": {
-    "command": "claude"
-  }
-}
-```
-
-If agent.command is set, `llm-wiki ingest` executes that command from the vault directory and sends the generated prompt on stdin. After the agent exits successfully, the CLI runs changed-scope lint and prints the lint summary. If lint has no errors, the CLI commits the vault-managed paths with a message like `ingest raw sources: raw/general/articles/foo.md`.
-
-Every ingest run writes an audit folder under `.llm-wiki/runs/` with `run.json`, `prompt.md`, `stdout.txt`, and `stderr.txt`.
-
-The automatic commit stages only `.llm-wiki/`, `AGENT*.md`, `schema/`, `raw/`, and `wiki/`. Files outside the vault-managed paths are left alone.
-
-## Doctor
-
-`llm-wiki doctor` checks the local vault environment and reports whether the setup is ready for normal operation.
-
-```bash
-llm-wiki doctor
-llm-wiki doctor --json
-```
-
-It checks git repository presence, config validity, required vault directories, configured agent command availability, publish output writability, and search index freshness.
-
-Built-in command shorthands:
-
-- `"codex"` runs `codex --ask-for-approval never --sandbox workspace-write exec -`
-- `"claude"` runs `claude --print`
-
-Custom commands are executed as shell commands and must be non-interactive commands that read the prompt from stdin.
-
-If agent.command is not set, `llm-wiki ingest` runs in dry-run mode: it prints a setup hint and the generated task prompt so you can paste it into your chosen agent manually.
-
-The generated prompt asks the agent to load:
-
-```text
-wiki/hot.md
-AGENT.md
-wiki/index.md
-AGENT-workflows.md
-AGENT-schema.md
-AGENT-writing.md
-```
-
-The ingest workflow is based on the original LLM Wiki rules: read the full raw document, decide domain, create a source page, update concept/entity pages, check cross-domain links, mark conflicts, update index/log/hot, and report the result.
-
-The intended agent contract:
-
-- read `raw/`
-- do not modify `raw/`
-- write or update `wiki/`
-- preserve human editorial notes
-- keep factual claims traceable to raw sources
-- run `llm-wiki lint` after changes
-
-## Development
-
-Run tests:
-
-```bash
-npm test
-```
-
-Typecheck:
-
-```bash
-npm run typecheck
-```
-
-Build:
-
-```bash
-npm run build
-```
+MIT
