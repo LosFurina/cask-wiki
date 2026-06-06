@@ -114,3 +114,84 @@ export async function lintVault(root: string, options: LintOptions = {}): Promis
     path: relativePosix(root, join(root, diagnostic.path))
   }));
 }
+
+const p0Codes = new Set(["schema.invalid", "schema.source_count_mismatch", "source.missing"]);
+const p1Codes = new Set(["related.missing", "wikilink.missing", "domain.wiki_missing"]);
+const p2Codes = new Set(["raw.uningested"]);
+
+function classifyDiagnostic(d: Diagnostic): "p0" | "p1" | "p2" {
+  if (p0Codes.has(d.code)) return "p0";
+  if (p1Codes.has(d.code)) return "p1";
+  if (p2Codes.has(d.code)) return "p2";
+  return d.severity === "error" ? "p0" : "p1";
+}
+
+function countByDomain(diagnostics: Diagnostic[], wikiFiles: string[]): string {
+  const domainMap = new Map<string, { pages: Set<string>; errors: number; warnings: number }>();
+  for (const wikiPath of wikiFiles) {
+    const parts = wikiPath.split("/");
+    if (parts.length >= 3 && parts[0] === "wiki") {
+      const domain = parts[1];
+      if (!domainMap.has(domain)) {
+        domainMap.set(domain, { pages: new Set(), errors: 0, warnings: 0 });
+      }
+      domainMap.get(domain)!.pages.add(wikiPath);
+    }
+  }
+  for (const d of diagnostics) {
+    const parts = d.path.split("/");
+    const domain = parts.length >= 2 ? parts[1] : "?";
+    const entry = domainMap.get(domain) ?? domainMap.get("general");
+    if (entry) {
+      if (d.severity === "error") entry.errors++;
+      else entry.warnings++;
+    }
+  }
+  const rows = Array.from(domainMap.entries())
+    .map(([id, data]) => `| ${id} | ${data.pages.size} | 0 | ${data.errors} | ${data.warnings} |`)
+    .join("\n");
+  return `| 域 | 页面数 | 来源数 | Errors | Warnings |\n|---|---|---|---|---|\n${rows}`;
+}
+
+export function formatLintReport(diagnostics: Diagnostic[], wikiFiles: string[]): string {
+  const date = new Date().toISOString().slice(0, 10);
+  const grouped = { p0: [] as Diagnostic[], p1: [] as Diagnostic[], p2: [] as Diagnostic[] };
+  for (const d of diagnostics) {
+    grouped[classifyDiagnostic(d)].push(d);
+  }
+
+  const sections = ["p0", "p1", "p2"] as const;
+  const sectionLabels: Record<string, string> = {
+    p0: "P0 — 数据完整性",
+    p1: "P1 — 知识图谱健康",
+    p2: "P2 — 内容质量",
+  };
+
+  const reportSections = sections.map((key) => {
+    const items = grouped[key];
+    const header = `## ${sectionLabels[key]} (${items.length} issues)`;
+    if (items.length === 0) {
+      return `${header}\n_无问题_`;
+    }
+    const bulletList = items
+      .map((d) => {
+        const icon = d.severity === "error" ? "❌" : "⚠️";
+        return `- ${icon} \`${d.code}\`: ${d.message} (${d.path})`;
+      })
+      .join("\n");
+    return `${header}\n${bulletList}`;
+  });
+
+  const errors = diagnostics.filter((d) => d.severity === "error").length;
+  const warnings = diagnostics.filter((d) => d.severity === "warning").length;
+
+  return `# Wiki Lint Report — ${date}
+
+## 域统计
+${countByDomain(diagnostics, wikiFiles)}
+
+${reportSections.join("\n\n")}
+
+## Summary
+- Errors: ${errors}\n- Warnings: ${warnings}\n`;
+}
