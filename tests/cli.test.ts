@@ -618,4 +618,65 @@ Retrieval augmented generation grounds answers in sources.
     expect(result.exitCode).toBe(0);
     expect(progress.lines).toEqual([]);
   });
+
+  it("reindex rebuilds the search index after manual wiki edits", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    await runCli(["init", root]);
+
+    await writeFile(
+      join(root, "wiki/general/concepts/manual-page.md"),
+      `---
+type: concept
+domain: [general]
+title: "Manual Page"
+created: 2026-06-13
+updated: 2026-06-13
+sources:
+  - raw/general/articles/manual.md
+source_count: 1
+related: []
+tags: [general]
+status: stub
+confidence: low
+published: true
+visibility: public
+---
+
+# Manual Page
+
+Body content for indexing.
+`,
+      "utf8"
+    );
+
+    const result = await runCli(["reindex", root]);
+
+    expect(result.exitCode).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(output.totalDocs).toBeGreaterThan(0);
+    expect(typeof output.builtAt).toBe("number");
+    expect(await exists(join(root, ".cask/search-index.json"))).toBe(true);
+  });
+
+  it("reindex emits progress when reporter is provided", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    await runCli(["init", root]);
+    const progress = createBufferedProgressReporter();
+
+    const result = await runCli(["reindex", root], { progress });
+
+    expect(result.exitCode).toBe(0);
+    expect(progress.lines).toContain("Rebuilding search index");
+    expect(progress.lines.some((line) => line.startsWith("Index rebuilt:"))).toBe(true);
+  });
+
+  it("reindex defaults to current working directory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
+    await runCli(["init", root]);
+
+    const result = await runCli(["reindex"], { cwd: root });
+
+    expect(result.exitCode).toBe(0);
+    expect(await exists(join(root, ".cask/search-index.json"))).toBe(true);
+  });
 });

@@ -80,6 +80,10 @@ Commands:
                                         Returns JSON with path, title, snippet, score.
     --answer                          Return a local extractive answer with citations
 
+  reindex [path]                     Rebuild the search index (TF-IDF)
+                                        Use after manual wiki edits or agent-driven ingest.
+                                        Outputs JSON with totalDocs and builtAt.
+
   publish [path] [--out <dir>]       Export public wiki pages to Astro
                                         Reads publish.out from .cask/config.json.
     --out <dir>                       Override output directory
@@ -100,6 +104,7 @@ Examples:
   cask lint --full
   cask query nohup
   cask query "RAG tradeoffs" --answer
+  cask reindex
   cask publish --out ../site/src/content
   cask doctor --json
 
@@ -245,6 +250,23 @@ Default workflow:
     }
 
     return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
+  }
+
+  if (command === "reindex") {
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const root = first ?? cwd;
+    progress.step("Rebuilding search index");
+    const index = await buildIndex(root).catch(() => null);
+    if (!index) {
+      return { exitCode: 1, stdout: "", stderr: "Failed to build search index.\n" };
+    }
+    await saveIndex(root, index);
+    progress.step(`Index rebuilt: ${index.totalDocs} documents`);
+    return {
+      exitCode: 0,
+      stdout: `${JSON.stringify({ totalDocs: index.totalDocs, builtAt: index.builtAt }, null, 2)}\n`,
+      stderr: "",
+    };
   }
 
   if (command === "ingest") {
