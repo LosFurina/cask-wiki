@@ -281,9 +281,13 @@ Default workflow:
     const asJson = rest.includes("--json");
     const domainFlagIndex = rest.indexOf("--domain");
     const domain = domainFlagIndex >= 0 ? rest[domainFlagIndex + 1] : undefined;
+    if (domainFlagIndex >= 0 && (!domain || domain.startsWith("--"))) {
+      return { exitCode: 1, stdout: "", stderr: "Usage: cask graph [--json] [--domain <id>]\n--domain requires a value" };
+    }
     const { buildRelations } = await import("./relations.js");
     const relations = await buildRelations(cwd);
     let entries = Object.entries(relations.pages);
+    // Filter by wiki path prefix; relations.ts does not expose frontmatter domain.
     if (domain) {
       entries = entries.filter(([path]) => path.startsWith(`wiki/${domain}/`));
     }

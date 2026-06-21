@@ -61,6 +61,14 @@ describe("cask graph", () => {
     expect(parsed.builtAt).toBeGreaterThan(0);
   });
 
+  it("errors when --domain has no value", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-graph-nodom-"));
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    const result = await runCli(["graph", "--domain"], { cwd: root });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("--domain requires a value");
+  });
+
   it("filters by --domain", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-graph-dom-"));
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
