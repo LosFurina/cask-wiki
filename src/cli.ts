@@ -374,6 +374,52 @@ Default workflow:
     };
   }
 
+  if (command === "ask") {
+    const [first, ...queryParts] = rest.filter((arg) => !arg.startsWith("--"));
+    const save = rest.includes("--save");
+    const root = queryParts.length > 0 ? first : cwd;
+    const query = queryParts.length > 0 ? queryParts.join(" ") : first;
+    if (!query) {
+      return { exitCode: 1, stdout: "", stderr: "Usage: cask ask <text> [--save]" };
+    }
+    const { runAsk, saveAskComparison } = await import("./ask.js");
+    const runner = options.agentRunner ?? new ShellAgentRunner();
+    const result = await runAsk(root, query, runner);
+    if (result.mode === "dry-run") {
+      return {
+        exitCode: 0,
+        stdout: `No agent command configured. Copy the prompt below into your agent, or set .cask/config.json:\n{ "agent": { "command": "pi -p" } }\n\n${result.prompt}`,
+        stderr: ""
+      };
+    }
+    const citations = result.matches.map((m) => `- ${m.path} (score ${m.score.toFixed(3)})`).join("\n");
+    if (!save) {
+      return {
+        exitCode: 0,
+        stdout: `${result.answer}\n\nCitations:\n${citations}\n`,
+        stderr: result.output.stderr
+      };
+    }
+    progress.step("Saving comparison page");
+    const { wikiPath } = await saveAskComparison(root, query, result.answer, result.matches);
+    progress.step("Running changed-scope lint");
+    const lintDiagnostics = await lintVault(root, { mode: "changed", changedFiles: await getChangedFiles(root) });
+    const lintErrors = lintDiagnostics.filter((d) => d.severity === "error");
+    if (lintErrors.length === 0) {
+      progress.step("Rebuilding search index");
+      const index = await buildIndex(root).catch(() => null);
+      if (index) await saveIndex(root, index);
+    }
+    const committed = lintErrors.length === 0
+      ? await commitVaultManagedChanges(root, `ask: ${query}`)
+      : false;
+    return {
+      exitCode: lintErrors.length > 0 ? 1 : 0,
+      stdout: `${result.answer}\n\nCitations:\n${citations}\nSaved: ${wikiPath}\nLint errors: ${lintErrors.length}\n${committed ? "Committed ask comparison.\n" : ""}`,
+      stderr: lintErrors.length > 0 ? lintErrors.map((d) => `${d.path}: ${d.message}`).join("\n") : ""
+    };
+  }
+
   if (command === "ingest") {
     progress.step("Discovering ingest targets");
     const [first, second] = rest;
