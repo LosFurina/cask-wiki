@@ -3,8 +3,10 @@ import { join, dirname } from "node:path";
 import matter from "gray-matter";
 import { search, type SearchResult } from "./search.js";
 import { readConfig } from "./config.js";
+import { ShellAgentRunner } from "./agent.js";
 import type { AgentRunner, AgentRunOutput } from "./agent.js";
 import { slugFromWikiPath } from "./slug.js";
+import { validateWikiPage } from "./schema.js";
 
 export const ASK_TOP_K = 5;
 
@@ -42,10 +44,11 @@ export async function prepareAskTask(root: string, query: string): Promise<{ pro
 export async function runAsk(root: string, query: string, runner?: AgentRunner): Promise<AskResult> {
   const { prompt, matches } = await prepareAskTask(root, query);
   const config = await readConfig(root);
-  if (!config.agent?.command || !runner) {
+  const effectiveRunner = runner ?? (config.agent?.command ? new ShellAgentRunner() : undefined);
+  if (!config.agent?.command || !effectiveRunner) {
     return { mode: "dry-run", prompt, answer: "", matches };
   }
-  const output = await runner.run({
+  const output = await effectiveRunner.run({
     command: config.agent.command,
     prompt,
     cwd: root,
@@ -112,7 +115,7 @@ export async function saveAskComparison(
   const frontmatter = {
     type: "comparison",
     domain: [domain],
-    title: query.length > 80 ? query.slice(0, 80) : query,
+    title: (query.trim() || "ask").slice(0, 80),
     aliases: [],
     created: now,
     updated: now,
@@ -130,5 +133,9 @@ export async function saveAskComparison(
   const body = matter.stringify(answer.trimStart(), frontmatter);
   await mkdir(dirname(join(root, wikiPath)), { recursive: true });
   await writeFile(join(root, wikiPath), body, "utf8");
+  const validation = validateWikiPage(body, wikiPath);
+  if (validation.diagnostics.some((d) => d.severity === "error")) {
+    throw new Error(`comparison page failed schema validation: ${validation.diagnostics.map((d) => d.message).join("; ")}`);
+  }
   return { wikiPath };
 }
