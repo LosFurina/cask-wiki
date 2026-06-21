@@ -59,6 +59,29 @@ describe("cask ask", () => {
     expect(result.stdout).toContain("wiki/general/concepts/tmux.md");
   });
 
+  it("missing query returns exitCode 1 with usage message", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-askcli-noquery-"));
+    const result = await runCli(["ask"], { cwd: root });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Usage");
+  });
+
+  it("agent failure without --save propagates non-zero exit code", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-askcli-fail-"));
+    await mkdir(join(root, ".cask"), { recursive: true });
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({ agent: { command: "echo-agent" } }), "utf8");
+    await writeFile(join(root, "wiki/general/concepts/tmux.md"), page("tmux", "terminal multiplexer", []), "utf8");
+    const failRunner: AgentRunner = {
+      async run(): Promise<AgentRunOutput> {
+        return { exitCode: 1, stdout: "partial output", stderr: "agent error" };
+      }
+    };
+    const opts: CliOptions = { cwd: root, agentRunner: failRunner };
+    const result = await runCli(["ask", "tmux"], opts);
+    expect(result.exitCode).toBe(1);
+  });
+
   it("--save writes a comparison page and commits", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-askcli-save-"));
     await mkdir(join(root, ".cask"), { recursive: true });

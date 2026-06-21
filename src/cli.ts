@@ -375,10 +375,24 @@ Default workflow:
   }
 
   if (command === "ask") {
-    const [first, ...queryParts] = rest.filter((arg) => !arg.startsWith("--"));
+    const positional = rest.filter((arg) => !arg.startsWith("--"));
     const save = rest.includes("--save");
-    const root = queryParts.length > 0 ? first : cwd;
-    const query = queryParts.length > 0 ? queryParts.join(" ") : first;
+    let root = cwd;
+    let query = "";
+    if (positional.length === 1) {
+      query = positional[0];
+    } else if (positional.length > 1) {
+      // Heuristic: if first arg is an existing directory, treat it as vault path; else join all as query.
+      const { stat } = await import("node:fs/promises");
+      let firstIsDir = false;
+      try { firstIsDir = (await stat(positional[0])).isDirectory(); } catch { firstIsDir = false; }
+      if (firstIsDir) {
+        root = positional[0];
+        query = positional.slice(1).join(" ");
+      } else {
+        query = positional.join(" ");
+      }
+    }
     if (!query) {
       return { exitCode: 1, stdout: "", stderr: "Usage: cask ask <text> [--save]" };
     }
@@ -395,29 +409,33 @@ Default workflow:
     const citations = result.matches.map((m) => `- ${m.path} (score ${m.score.toFixed(3)})`).join("\n");
     if (!save) {
       return {
-        exitCode: 0,
+        exitCode: result.output.exitCode !== 0 ? 1 : 0,
         stdout: `${result.answer}\n\nCitations:\n${citations}\n`,
         stderr: result.output.stderr
       };
     }
-    progress.step("Saving comparison page");
-    const { wikiPath } = await saveAskComparison(root, query, result.answer, result.matches);
-    progress.step("Running changed-scope lint");
-    const lintDiagnostics = await lintVault(root, { mode: "changed", changedFiles: await getChangedFiles(root) });
-    const lintErrors = lintDiagnostics.filter((d) => d.severity === "error");
-    if (lintErrors.length === 0) {
-      progress.step("Rebuilding search index");
-      const index = await buildIndex(root).catch(() => null);
-      if (index) await saveIndex(root, index);
+    try {
+      progress.step("Saving comparison page");
+      const { wikiPath } = await saveAskComparison(root, query, result.answer, result.matches);
+      progress.step("Running changed-scope lint");
+      const lintDiagnostics = await lintVault(root, { mode: "changed", changedFiles: await getChangedFiles(root) });
+      const lintErrors = lintDiagnostics.filter((d) => d.severity === "error");
+      if (lintErrors.length === 0) {
+        progress.step("Rebuilding search index");
+        const index = await buildIndex(root).catch(() => null);
+        if (index) await saveIndex(root, index);
+      }
+      const committed = lintErrors.length === 0
+        ? await commitVaultManagedChanges(root, `ask: ${query}`)
+        : false;
+      return {
+        exitCode: lintErrors.length > 0 ? 1 : 0,
+        stdout: `${result.answer}\n\nCitations:\n${citations}\nSaved: ${wikiPath}\nLint errors: ${lintErrors.length}\n${committed ? "Committed ask comparison.\n" : ""}`,
+        stderr: lintErrors.length > 0 ? lintErrors.map((d) => `${d.path}: ${d.message}`).join("\n") : ""
+      };
+    } catch (err) {
+      return { exitCode: 1, stdout: "", stderr: `Failed to save comparison: ${(err as Error).message}` };
     }
-    const committed = lintErrors.length === 0
-      ? await commitVaultManagedChanges(root, `ask: ${query}`)
-      : false;
-    return {
-      exitCode: lintErrors.length > 0 ? 1 : 0,
-      stdout: `${result.answer}\n\nCitations:\n${citations}\nSaved: ${wikiPath}\nLint errors: ${lintErrors.length}\n${committed ? "Committed ask comparison.\n" : ""}`,
-      stderr: lintErrors.length > 0 ? lintErrors.map((d) => `${d.path}: ${d.message}`).join("\n") : ""
-    };
   }
 
   if (command === "ingest") {
