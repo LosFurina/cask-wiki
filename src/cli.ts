@@ -252,6 +252,31 @@ Default workflow:
     return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
   }
 
+  if (command === "links") {
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const asJson = rest.includes("--json");
+    if (!first) {
+      return { exitCode: 1, stdout: "", stderr: "Usage: cask links <page> [--json]" };
+    }
+    const { buildRelations } = await import("./relations.js");
+    const pagePath = first.replace(/^\[\[/, "").replace(/\]\]$/, "");
+    const relations = await buildRelations(cwd);
+    if (!relations.pages[pagePath]) {
+      return { exitCode: 1, stdout: "", stderr: `Page not found: ${pagePath}` };
+    }
+    const entry = relations.pages[pagePath];
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify(entry, null, 2)}\n`, stderr: "" };
+    }
+    const lines = [
+      `Links: ${pagePath}`,
+      `  → related (${entry.related.length}): ${entry.related.join(", ") || "(none)"}`,
+      `  ← backlinks (${entry.backlinks.length}): ${entry.backlinks.join(", ") || "(none)"}`,
+      `  ⛯ sources (${entry.sources.length}): ${entry.sources.join(", ") || "(none)"}`,
+    ];
+    return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
