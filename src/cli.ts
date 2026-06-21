@@ -434,6 +434,31 @@ Default workflow:
     return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "tags") {
+    const positional = rest.filter((arg) => !arg.startsWith("--"));
+    const asJson = rest.includes("--json");
+    const { collectTags } = await import("./tags.js");
+    const tags = await collectTags(cwd);
+    if (positional.length === 0) {
+      if (asJson) {
+        const obj: Record<string, number> = {};
+        for (const t of tags) obj[t.tag] = t.count;
+        return { exitCode: 0, stdout: `${JSON.stringify(obj, null, 2)}\n`, stderr: "" };
+      }
+      const lines = tags.map((t) => `${t.tag} (${t.count})`);
+      return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+    }
+    const name = positional[0];
+    const found = tags.find((t) => t.tag === name);
+    if (!found) {
+      return { exitCode: 0, stdout: asJson ? "{}\n" : `No pages tagged: ${name}\n`, stderr: "" };
+    }
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify({ tag: name, pages: found.pages }, null, 2)}\n`, stderr: "" };
+    }
+    return { exitCode: 0, stdout: `${name} (${found.count}):\n${found.pages.map((p) => `  - ${p}`).join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
