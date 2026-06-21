@@ -352,6 +352,35 @@ Default workflow:
     };
   }
 
+  if (command === "status") {
+    const asJson = rest.includes("--json");
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const root = first ?? cwd;
+    const { collectStatus } = await import("./status.js");
+    const report = await collectStatus(root);
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify(report, null, 2)}\n`, stderr: "" };
+    }
+    if (report.allCaughtUp) {
+      return { exitCode: 0, stdout: "All caught up.\n", stderr: "" };
+    }
+    const lines: string[] = [];
+    if (report.failedItems.length > 0) {
+      lines.push(`Ingest queue (${report.failedItems.length}):`);
+      for (const item of report.failedItems) {
+        const age = Math.round((Date.now() - item.updatedAt) / 60000);
+        lines.push(`  - ${item.path}   [${item.status}] ${age}m ago${item.error ? `: ${item.error}` : ""}`);
+      }
+    }
+    if (report.uningestedRaw.length > 0) {
+      lines.push(`Uningested raw (${report.uningestedRaw.length}):`);
+      for (const p of report.uningestedRaw) {
+        lines.push(`  - ${p}`);
+      }
+    }
+    return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
