@@ -84,6 +84,10 @@ Commands:
                                         Use after manual wiki edits or agent-driven ingest.
                                         Outputs JSON with totalDocs and builtAt.
 
+  links <page> [--json]            Show related/backlinks/sources of a page
+  graph [--json] [--domain <id>]   Output wiki graph (mermaid or JSON)
+  orphans [--json]                 List wiki pages with no backlinks
+
   publish [path] [--out <dir>]       Export public wiki pages to Astro
                                         Reads publish.out from .cask/config.json.
     --out <dir>                       Override output directory
