@@ -31,7 +31,7 @@ async function findWikiFiles(root: string): Promise<string[]> {
       return;
     }
     for (const entry of entries) {
-      const relPath = dir ? dir + "/" + entry.name : entry.name;
+      const relPath = dir ? `${dir}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         await walk(relPath);
       } else if (entry.isFile() && entry.name.endsWith(".md") && !MANAGEMENT_PAGES.has(relPath)) {

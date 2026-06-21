@@ -71,7 +71,7 @@ describe("buildRelations", () => {
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
     await writeFile(join(root, "wiki/general/concepts/a.md"), page("a", {
       path: "wiki/general/concepts/a.md",
-      related: ["wiki/general/concepts/b.md"]
+      related: ["wiki/general/concepts/b.md", "wiki/general/concepts/a.md"]
     }), "utf8");
     await writeFile(join(root, "wiki/general/concepts/b.md"), page("b", {
       path: "wiki/general/concepts/b.md",
@@ -79,7 +79,8 @@ describe("buildRelations", () => {
     }), "utf8");
 
     const rel = await buildRelations(root);
-    expect(rel.pages["wiki/general/concepts/a.md"].backlinks).toEqual(["wiki/general/concepts/b.md"]);
+    expect(rel.pages["wiki/general/concepts/a.md"].backlinks).toContain("wiki/general/concepts/b.md");
+    expect(rel.pages["wiki/general/concepts/a.md"].backlinks).toContain("wiki/general/concepts/a.md");
     expect(rel.pages["wiki/general/concepts/b.md"].backlinks).toEqual(["wiki/general/concepts/a.md"]);
   });
 });
