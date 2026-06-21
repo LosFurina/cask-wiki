@@ -5,6 +5,8 @@ import fg from "fast-glob";
 import { slugFromWikiPath, titleFromWikiPath } from "./slug.js";
 import { validateWikiPage } from "./schema.js";
 import { buildRelations, type Relations } from "./relations.js";
+import { generateRssFeed, generateSitemap, generateSiteSearchIndex, type FeedPage } from "./feed.js";
+import { loadIndex } from "./search.js";
 
 interface PublishablePage {
   wikiPath: string;
@@ -107,6 +109,37 @@ export async function publishVault(root: string, out: string, options: PublishOp
   written.push("relations.json");
   if (!options.dryRun) {
     await writeText(join(out, "relations.json"), `${JSON.stringify(relations, null, 2)}\n`);
+  }
+
+  // RSS feed
+  const feedPages: FeedPage[] = publishable.map((p) => {
+    const validation = validateWikiPage(p.markdown, p.wikiPath);
+    return {
+      slug: p.slug,
+      title: validation.page?.title ?? p.slug,
+      updated: typeof validation.page?.updated === "string" ? validation.page.updated : new Date().toISOString(),
+      visibility: validation.page?.visibility ?? "private",
+      published: validation.page?.published ?? false,
+      body: p.markdown,
+    };
+  });
+  written.push("feed.xml");
+  if (!options.dryRun) {
+    await writeText(join(out, "feed.xml"), generateRssFeed(feedPages, "https://example.com"));
+  }
+
+  // Sitemap
+  written.push("sitemap.xml");
+  if (!options.dryRun) {
+    await writeText(join(out, "sitemap.xml"), generateSitemap(feedPages, "https://example.com"));
+  }
+
+  // Site search index (slim)
+  written.push("search-index.json");
+  if (!options.dryRun) {
+    const index = await loadIndex(root);
+    const slim = index ? generateSiteSearchIndex(index) : { terms: {}, docs: {} };
+    await writeText(join(out, "search-index.json"), `${JSON.stringify(slim, null, 2)}\n`);
   }
 
   if (options.clean) {

@@ -122,6 +122,25 @@ describe("publishVault", () => {
     expect(await exists(join(out, "relations.json"))).toBe(false);
   });
 
+  it("generates RSS, sitemap, and site search index", async () => {
+    const root = await makeVault();
+    const out = await mkdtemp(join(tmpdir(), "cask-astro-feed-"));
+    await writeFile(join(root, "wiki/general/concepts/rag.md"), page("RAG", {
+      published: true, visibility: "public"
+    }), "utf8");
+    await publishVault(root, out);
+    expect(await exists(join(out, "feed.xml"))).toBe(true);
+    expect(await exists(join(out, "sitemap.xml"))).toBe(true);
+    expect(await exists(join(out, "search-index.json"))).toBe(true);
+    const rss = await readFile(join(out, "feed.xml"), "utf8");
+    expect(rss).toContain("<rss");
+    expect(rss).toContain("RAG");
+    const sitemap = await readFile(join(out, "sitemap.xml"), "utf8");
+    expect(sitemap).toContain("<urlset");
+    const search = JSON.parse(await readFile(join(out, "search-index.json"), "utf8"));
+    expect(search.docs).toBeDefined();
+  });
+
   it("cleans stale exported wiki markdown files", async () => {
     const root = await makeVault();
     const out = await mkdtemp(join(tmpdir(), "cask-astro-"));
