@@ -18,14 +18,28 @@ export interface IngestState {
 const STATE_PATH = ".cask/ingest-state.json";
 
 export async function readIngestState(root: string): Promise<IngestState> {
+  let content: string;
   try {
-    const content = await readFile(join(root, STATE_PATH), "utf8");
-    const parsed = JSON.parse(content) as IngestState;
-    if (!parsed.items) return { version: 1, items: {} };
-    return parsed;
-  } catch {
-    return { version: 1, items: {} };
+    content = await readFile(join(root, STATE_PATH), "utf8");
+  } catch (err: unknown) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return { version: 1, items: {} };
+    throw new Error(`Failed to read ingest state (${STATE_PATH}): ${err instanceof Error ? err.message : String(err)}`);
   }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch (err: unknown) {
+    throw new Error(`Corrupt ingest state (${STATE_PATH}): ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (
+    typeof parsed !== "object" || parsed === null ||
+    typeof (parsed as any).version !== "number" ||
+    typeof (parsed as any).items !== "object" || (parsed as any).items === null
+  ) {
+    throw new Error(`Malformed ingest state (${STATE_PATH}): expected { version: number, items: object }`);
+  }
+  return parsed as IngestState;
 }
 
 export async function writeIngestState(root: string, state: IngestState): Promise<void> {

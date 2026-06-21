@@ -1,4 +1,4 @@
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -42,5 +42,19 @@ describe("ingest-state", () => {
     await writeIngestState(root, { version: 1, items: { "raw/y.md": { status: "pending", updatedAt: 123 } } });
     const state = await readIngestState(root);
     expect(state.items["raw/y.md"].updatedAt).toBe(123);
+  });
+
+  it("throws on corrupt state file instead of silently resetting", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-state-corrupt-"));
+    await mkdir(join(root, ".cask"), { recursive: true });
+    await writeFile(join(root, ".cask/ingest-state.json"), "{ not valid json", "utf8");
+    await expect(readIngestState(root)).rejects.toThrow(/Corrupt ingest state/);
+  });
+
+  it("throws on malformed state shape", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-state-malformed-"));
+    await mkdir(join(root, ".cask"), { recursive: true });
+    await writeFile(join(root, ".cask/ingest-state.json"), JSON.stringify({ version: "1", items: {} }), "utf8");
+    await expect(readIngestState(root)).rejects.toThrow(/Malformed ingest state/);
   });
 });
