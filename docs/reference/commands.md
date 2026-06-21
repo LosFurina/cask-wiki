@@ -265,7 +265,7 @@ cask lint ./my-wiki --full
 通过搜索引擎搜索 wiki 页面。支持中英文混合搜索，基于倒排索引和 TF-IDF 打分。
 
 ```bash
-cask query [path] <text> [--answer] [--json]
+cask query [path] <text>
 ```
 
 ### 参数
@@ -274,8 +274,6 @@ cask query [path] <text> [--answer] [--json]
 |------|------|
 | `text` | 搜索关键词，支持中英文混合。必需。如果未指定 vault 路径，`text` 为第一个参数。 |
 | `path` | vault 路径，默认当前目录。当指定了 `text` 时，`path` 为第一个参数（从文件名判断，如果第一个参数对应有效路径则作为 path，否则作为 text）。 |
-| `--answer` | 返回本地摘要答案模式。搜索前 5 个匹配页面，提取关键行和来源引用，生成结构化答案。 |
-| `--json` | JSON 格式输出（默认启用）。 |
 
 ### 搜索引擎特性
 
@@ -288,28 +286,6 @@ cask query [path] <text> [--answer] [--json]
 - **零外部依赖**：纯 TypeScript 实现
 - **缓存**：索引缓存在 `.cask/search-index.json`，ingest 后自动重建。查询时自动检测索引是否过期（通过文件 mtime/size 比较），过期则自动重建。
 
-### --answer 模式
-
-`--answer` 模式返回：
-
-```json
-{
-  "answer": "提取的关键行1 [wiki/tech/concepts/foo.md]\n提取的关键行2 [wiki/general/concepts/bar.md]",
-  "citations": [
-    { "wikiPath": "wiki/tech/concepts/foo.md", "sources": ["raw/tech/articles/foo.md"] },
-    { "wikiPath": "wiki/general/concepts/bar.md", "sources": ["raw/general/articles/bar.md"] }
-  ],
-  "matches": [
-    { "path": "wiki/tech/concepts/foo.md", "title": "foo", "snippet": "...", "score": 0.85 }
-  ]
-}
-```
-
-- 搜索 top 5 匹配页面
-- 从每个页面 body 中提取第一条非空非标题行
-- `citations` 包含每个匹配页面的 `sources` 引用链
-- 如果无匹配，返回 `"No local wiki pages matched the query."`
-
 ### 示例
 
 ```bash
@@ -319,14 +295,8 @@ cask query "tmux"
 # 中文搜索
 cask query "RAG 是什么"
 
-# 带本地摘要答案
-cask query "tmux vs nohup" --answer
-
 # 指定 vault 路径
 cask query ./my-wiki "transformer"
-
-# 指定 vault 路径 + --answer
-cask query ./my-wiki "attention mechanism" --answer
 ```
 
 ---

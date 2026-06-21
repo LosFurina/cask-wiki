@@ -399,40 +399,6 @@ Run commands in the background with tmux or nohup.
     expect(matches[0].path).toBe("wiki/general/concepts/background-command-execution.md");
   });
 
-  it("answers queries with citations", async () => {
-    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
-    await runCli(["init"], { cwd: root });
-    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
-    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
-type: concept
-domain: [general]
-title: "RAG"
-created: 2026-06-03
-updated: 2026-06-03
-sources:
-  - raw/general/articles/rag.md
-source_count: 1
-related: []
-tags: [retrieval]
-status: active
-confidence: medium
-published: true
-visibility: public
----
-# RAG
-
-Retrieval augmented generation grounds answers in sources.
-`, "utf8");
-
-    const result = await runCli(["query", "--answer", "retrieval"], { cwd: root });
-    const answer = JSON.parse(result.stdout) as { answer: string; citations: Array<{ wikiPath: string; sources: string[] }> };
-
-    expect(result.exitCode).toBe(0);
-    expect(answer.answer).toContain("Retrieval augmented generation");
-    expect(answer.citations[0].wikiPath).toBe("wiki/general/concepts/rag.md");
-    expect(answer.citations[0].sources).toEqual(["raw/general/articles/rag.md"]);
-  });
-
   it("explains query usage when no search text is provided", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
     await runCli(["init"], { cwd: root });
@@ -574,39 +540,6 @@ visibility: public
     expect(result.exitCode).toBe(0);
     expect(progress.lines).toContain("Running doctor checks");
     expect(progress.lines).toContain("Formatting doctor report");
-  });
-
-  it("emits query answer progress", async () => {
-    const root = await mkdtemp(join(tmpdir(), "cask-cli-"));
-    const progress = createBufferedProgressReporter();
-    await runCli(["init"], { cwd: root });
-    await writeFile(join(root, "raw/general/articles/rag.md"), "# Raw", "utf8");
-    await writeFile(join(root, "wiki/general/concepts/rag.md"), `---
-type: concept
-domain: [general]
-title: "RAG"
-created: 2026-06-03
-updated: 2026-06-03
-sources:
-  - raw/general/articles/rag.md
-source_count: 1
-related: []
-tags: [retrieval]
-status: active
-confidence: medium
-published: true
-visibility: public
----
-# RAG
-
-Retrieval augmented generation grounds answers in sources.
-`, "utf8");
-
-    const result = await runCli(["query", "--answer", "retrieval"], { cwd: root, progress });
-
-    expect(result.exitCode).toBe(0);
-    expect(progress.lines).toContain("Searching wiki pages");
-    expect(progress.lines).toContain("Building local answer");
   });
 
   it("suppresses progress with --quiet", async () => {

@@ -15,7 +15,6 @@ import { queryWiki } from "./query.js";
 import { buildIndex, saveIndex } from "./search.js";
 import { doctorVault, formatDoctorReport } from "./doctor.js";
 import { saveIngestRun } from "./runs.js";
-import { answerWiki } from "./answer.js";
 import { createStreamProgressReporter, nullProgressReporter, type ProgressReporter } from "./progress.js";
 
 export interface CliResult {
@@ -76,9 +75,12 @@ Commands:
     --full                            Full vault check (all wiki pages, all raw files)
     --json                            Output JSON instead of Markdown report
 
-  query [path] <text>                Search wiki pages by text
+  query [path] <text>                Search wiki pages by text (TF-IDF)
                                         Returns JSON with path, title, snippet, score.
-    --answer                          Return a local extractive answer with citations
+
+  ask [path] <text> [--save]         Ask a question against the wiki (RAG)
+                                        Dry-run if no agent configured; prints prompt.
+                                        --save: persist answer as a comparison page.
 
   reindex [path]                     Rebuild the search index (TF-IDF)
                                         Use after manual wiki edits or agent-driven ingest.
@@ -107,7 +109,9 @@ Examples:
   cask ingest --quiet
   cask lint --full
   cask query nohup
-  cask query "RAG tradeoffs" --answer
+  cask query "RAG tradeoffs"
+  cask ask "RAG tradeoffs"
+  cask ask "tmux vs nohup" --save
   cask reindex
   cask publish --out ../site/src/content
   cask doctor --json
@@ -234,25 +238,15 @@ Default workflow:
 
   if (command === "query") {
     const [first, ...queryParts] = rest.filter((arg) => !arg.startsWith("--"));
-    const asJson = rest.includes("--json");
-    const answer = rest.includes("--answer");
     const root = queryParts.length > 0 ? first : cwd;
     const query = queryParts.length > 0 ? queryParts.join(" ") : first;
     if (!query) {
       return { exitCode: 1, stdout: "", stderr: "Usage: cask query <text>" };
     }
-    if (answer) {
-      progress.step("Searching wiki pages");
-      progress.step("Building local answer");
-      const result = await answerWiki(root, query);
-      return { exitCode: 0, stdout: `${JSON.stringify(result, null, 2)}\n`, stderr: "" };
-    }
     const matches = await queryWiki(root, query);
-
     if (matches.length === 0) {
       return { exitCode: 0, stdout: JSON.stringify([], null, 2) + "\n", stderr: "" };
     }
-
     return { exitCode: 0, stdout: `${JSON.stringify(matches, null, 2)}\n`, stderr: "" };
   }
 
