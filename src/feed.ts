@@ -18,25 +18,33 @@ function escapeXml(s: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export function generateRssFeed(pages: FeedPage[]): string {
+function validatePubDate(updated: string): string {
+  const d = new Date(updated);
+  return Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
+}
+
+export function generateRssFeed(pages: FeedPage[], baseUrl: string = ""): string {
+  const root = baseUrl.replace(/\/$/, "");
+  const channelLink = root || "/";
   const publicPages = pages
     .filter((p) => p.published && p.visibility === "public")
     .sort((a, b) => b.updated.localeCompare(a.updated))
     .slice(0, 20);
-  const items = publicPages
-    .map(
-      (p) => `    <item>
+  const items = publicPages.map((p) => {
+    const itemUrl = root ? `${root}/wiki/${escapeXml(p.slug)}/` : `/wiki/${escapeXml(p.slug)}/`;
+    const pubDate = validatePubDate(p.updated);
+    return `    <item>
       <title>${escapeXml(p.title)}</title>
-      <link>/wiki/${escapeXml(p.slug)}/</link>
-      <guid>/wiki/${escapeXml(p.slug)}/</guid>
-      <pubDate>${new Date(p.updated).toUTCString()}</pubDate>
-    </item>`
-    )
-    .join("\n");
+      <link>${itemUrl}</link>
+      <guid>${itemUrl}</guid>
+      <pubDate>${pubDate}</pubDate>
+    </item>`;
+  }).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Wiki</title>
+    <link>${escapeXml(channelLink)}</link>
     <description>Published wiki pages</description>
 ${items}
   </channel>

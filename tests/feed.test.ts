@@ -19,6 +19,20 @@ describe("generateRssFeed", () => {
     expect(xml.indexOf("tmux")).toBeLessThan(xml.indexOf("Old"));
   });
 
+  it("limits RSS feed to 20 items", () => {
+    const many: FeedPage[] = Array.from({ length: 25 }, (_, i) => ({
+      slug: `page-${i}`,
+      title: `Page ${i}`,
+      updated: `2026-06-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
+      visibility: "public",
+      published: true,
+      body: "",
+    }));
+    const xml = generateRssFeed(many, "https://example.com");
+    const itemCount = (xml.match(/<item>/g) || []).length;
+    expect(itemCount).toBe(20);
+  });
+
   it("escapes XML special chars in title", () => {
     const xml = generateRssFeed([{ slug: "x", title: "A & B <C>", updated: "2026-06-22T00:00:00Z", visibility: "public", published: true, body: "" }]);
     expect(xml).toContain("A &amp; B &lt;C&gt;");
