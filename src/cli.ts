@@ -381,6 +381,26 @@ Default workflow:
     return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "stats") {
+    const asJson = rest.includes("--json");
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const root = first ?? cwd;
+    const { collectStats } = await import("./stats.js");
+    const stats = await collectStats(root);
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify(stats, null, 2)}\n`, stderr: "" };
+    }
+    const lines: string[] = [];
+    lines.push(`Pages: ${stats.pages} (${Object.entries(stats.byType).map(([t, c]) => `${t} ${c}`).join(", ") || "none"})`);
+    lines.push(`Domains: ${Object.entries(stats.byDomain).map(([d, c]) => `${d} (${c})`).join(", ") || "none"}`);
+    lines.push(`Status: ${Object.entries(stats.byStatus).map(([s, c]) => `${s} ${c}`).join(" | ")}`);
+    lines.push(`Tags top: ${stats.topTags.map((t) => `${t.tag}(${t.count})`).join(", ") || "none"}`);
+    lines.push(`Stale (not updated in ${30}d): ${stats.stalePages.length} pages`);
+    lines.push(`Ingest activity: ${stats.ingestActivity.runs} runs, ${stats.ingestActivity.filesIngested} files ingested`);
+    lines.push(`Index: ${stats.indexDocs} docs, built ${stats.indexBuiltAt ? new Date(stats.indexBuiltAt).toISOString().slice(0, 16) : "never"}`);
+    return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
