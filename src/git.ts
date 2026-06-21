@@ -69,6 +69,43 @@ export async function commitVaultManagedChanges(root: string, message: string): 
   return true;
 }
 
+export interface SyncResult {
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+}
+
+export async function syncVault(root: string, direction: "both" | "pull" | "push"): Promise<SyncResult> {
+  if (!(await isGitRepository(root))) {
+    return { ok: false, stdout: "", stderr: "Not a git repository. Run 'cask init' first." };
+  }
+  let stdout = "";
+  let stderr = "";
+  try {
+    if (direction === "both" || direction === "pull") {
+      try {
+        const r = await execFileAsync("git", ["pull", "--rebase"], { cwd: root, encoding: "utf8" });
+        stdout += r.stdout;
+        stderr += r.stderr;
+      } catch (e) {
+        return { ok: false, stdout, stderr: `git pull --rebase failed: ${(e as Error).message}\nResolve conflicts manually.` };
+      }
+    }
+    if (direction === "both" || direction === "push") {
+      try {
+        const r = await execFileAsync("git", ["push"], { cwd: root, encoding: "utf8" });
+        stdout += r.stdout;
+        stderr += r.stderr;
+      } catch (e) {
+        return { ok: false, stdout, stderr: `git push failed: ${(e as Error).message}` };
+      }
+    }
+    return { ok: true, stdout, stderr };
+  } catch (e) {
+    return { ok: false, stdout, stderr: (e as Error).message };
+  }
+}
+
 export interface PageCommit {
   hash: string;
   date: string;

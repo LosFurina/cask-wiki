@@ -459,6 +459,19 @@ Default workflow:
     return { exitCode: 0, stdout: `${name} (${found.count}):\n${found.pages.map((p) => `  - ${p}`).join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "sync") {
+    const pull = rest.includes("--pull");
+    const push = rest.includes("--push");
+    const direction = pull ? "pull" : push ? "push" : "both";
+    const { syncVault } = await import("./git.js");
+    const result = await syncVault(cwd, direction);
+    return {
+      exitCode: result.ok ? 0 : 1,
+      stdout: result.stdout,
+      stderr: result.stderr
+    };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
