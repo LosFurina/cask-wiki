@@ -277,6 +277,53 @@ Default workflow:
     return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "graph") {
+    const asJson = rest.includes("--json");
+    const domainFlagIndex = rest.indexOf("--domain");
+    const domain = domainFlagIndex >= 0 ? rest[domainFlagIndex + 1] : undefined;
+    const { buildRelations } = await import("./relations.js");
+    const relations = await buildRelations(cwd);
+    let entries = Object.entries(relations.pages);
+    if (domain) {
+      entries = entries.filter(([path]) => path.startsWith(`wiki/${domain}/`));
+    }
+    const nodeLimit = 200;
+    const truncated = entries.length > nodeLimit;
+    const used = truncated ? entries.slice(0, nodeLimit) : entries;
+    const usedPaths = new Set(used.map(([p]) => p));
+    if (asJson) {
+      const nodes = used.map(([path]) => {
+        const title = path.split("/").pop()!.replace(/\.md$/, "");
+        return { path, title, domain: path.split("/")[1] ?? "" };
+      });
+      const edges: { from: string; to: string }[] = [];
+      for (const [path, entry] of used) {
+        for (const target of entry.related) {
+          if (usedPaths.has(target)) {
+            edges.push({ from: path, to: target });
+          }
+        }
+      }
+      const out = { nodes, edges, builtAt: relations.builtAt, ...(truncated ? { truncated: true } : {}) };
+      return { exitCode: 0, stdout: `${JSON.stringify(out, null, 2)}\n`, stderr: "" };
+    }
+    const lines = ["graph LR"];
+    for (const [path, entry] of used) {
+      const label = path.split("/").pop()!.replace(/\.md$/, "");
+      const safeId = path.replace(/[^a-zA-Z0-9]/g, "_");
+      lines.push(`  ${safeId}["${label}"]`);
+      for (const target of entry.related) {
+        if (usedPaths.has(target)) {
+          lines.push(`  ${safeId} --> ${target.replace(/[^a-zA-Z0-9]/g, "_")}`);
+        }
+      }
+    }
+    if (truncated) {
+      lines.push(`  %% truncated: ${entries.length} nodes, showing ${nodeLimit}. Use --domain to narrow.`);
+    }
+    return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
