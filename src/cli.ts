@@ -404,6 +404,36 @@ Default workflow:
     return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "diff") {
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const asJson = rest.includes("--json");
+    const full = rest.includes("--full");
+    if (!first) {
+      return { exitCode: 1, stdout: "", stderr: "Usage: cask diff <page> [--full] [--json]" };
+    }
+    const pagePath = first.replace(/^\[\[/, "").replace(/\]\]$/, "");
+    const { getPageHistory } = await import("./git.js");
+    const commits = await getPageHistory(cwd, pagePath, full ? 50 : 5);
+    if (commits.length === 0) {
+      return { exitCode: 1, stdout: "", stderr: `No history found for: ${pagePath}` };
+    }
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify({ path: pagePath, commits }, null, 2)}\n`, stderr: "" };
+    }
+    const lines = [`${pagePath} (${commits.length} commits)`];
+    for (const c of commits) {
+      lines.push(`${c.date.slice(0, 16)}  ${c.hash.slice(0, 7)}  ${c.subject}`);
+    }
+    if (full) {
+      try {
+        const { execFileSync } = await import("node:child_process");
+        const patch = execFileSync("git", ["log", "-p", `-${commits.length}`, "--", pagePath], { cwd, encoding: "utf8" });
+        lines.push("", patch);
+      } catch { /* skip patch */ }
+    }
+    return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;

@@ -68,3 +68,23 @@ export async function commitVaultManagedChanges(root: string, message: string): 
   await execFileAsync("git", ["-c", "commit.gpgsign=false", "commit", "-m", message], { cwd: root });
   return true;
 }
+
+export interface PageCommit {
+  hash: string;
+  date: string;
+  subject: string;
+}
+
+export async function getPageHistory(root: string, path: string, limit = 10): Promise<PageCommit[]> {
+  try {
+    const { stdout } = await execFileAsync("git", [
+      "log", `-${limit}`, "--pretty=format:%H|%cI|%s", "--", path
+    ], { cwd: root, encoding: "utf8" });
+    return stdout.split("\n").filter(Boolean).map((line) => {
+      const [hash, date, ...rest] = line.split("|");
+      return { hash, date, subject: rest.join("|") };
+    });
+  } catch {
+    return [];
+  }
+}
