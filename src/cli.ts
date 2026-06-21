@@ -495,7 +495,11 @@ Default workflow:
           cwd: root
         });
         results.push({ mode: "executed", prompt: task.prompt, output });
-        await setIngestStatus(root, rawPath, "done");
+        if (output.exitCode !== 0) {
+          await setIngestStatus(root, rawPath, "failed", { error: `agent exit ${output.exitCode}` });
+        } else {
+          await setIngestStatus(root, rawPath, "done");
+        }
       } else {
         results.push({ mode: "dry-run", prompt: prepareRemoveTask(rawPath).prompt });
       }

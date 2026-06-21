@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { runCli, shouldRunMain } from "../src/cli.js";
-import { readIngestState } from "../src/ingest-state.js";
+import { readIngestState, getFailedTargets } from "../src/ingest-state.js";
 import type { AgentRunner } from "../src/agent.js";
 import { createBufferedProgressReporter } from "../src/progress.js";
 
@@ -657,6 +657,33 @@ describe("cask ingest --retry", () => {
     const state2 = await readIngestState(root);
     expect(state2.items["raw/general/articles/a.md"].status).toBe("done");
     expect(state2.items["raw/general/articles/b.md"].status).toBe("done");
+  });
+
+  it("marks deletion cleanup as failed when agent fails, so it is retriable", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-retry-del-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    // create + commit a raw file so it has history, then delete it
+    await writeFile(join(root, "raw/general/articles/old.md"), "# old", "utf8");
+    // first ingest with a runner that writes a wiki page so the raw is "ingested" and committed
+    const okRunner: AgentRunner = {
+      run: async () => ({ exitCode: 0, stdout: "ok", stderr: "" })
+    };
+    await runCli(["ingest"], { cwd: root, agentRunner: okRunner });
+    // now delete the raw file so getDeletedRawFiles picks it up
+    await rm(join(root, "raw/general/articles/old.md"));
+    // run ingest with a failing runner for the deletion cleanup
+    const failRunner: AgentRunner = {
+      run: async () => ({ exitCode: 1, stdout: "", stderr: "cleanup failed" })
+    };
+    await runCli(["ingest"], { cwd: root, agentRunner: failRunner });
+    const state = await readIngestState(root);
+    expect(state.items["raw/general/articles/old.md"].status).toBe("failed");
+    // and it should be retriable
+    const failed = await getFailedTargets(root);
+    expect(failed).toContain("raw/general/articles/old.md");
   });
 
   it("--retry with no failed targets is a no-op", async () => {
