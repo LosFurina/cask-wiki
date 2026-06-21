@@ -10,6 +10,15 @@
 | `ingest` | 摄入 raw 文件，自动更新 wiki 页面 |
 | `lint` | 检查 vault 完整性 |
 | `query` | 搜索 wiki 页面 |
+| `ask` | RAG 问答 |
+| `links` | 显示页面关联关系 |
+| `graph` | 输出知识图谱 |
+| `orphans` | 列出无反向链接的页面 |
+| `status` | 显示摄入队列状态 |
+| `stats` | 显示 vault 统计 |
+| `diff` | 显示页面 git 提交历史 |
+| `tags` | 列出标签或标签下的页面 |
+| `sync` | 同步 vault 到 git 远端 |
 | `publish` | 导出 wiki 页面到 Astro |
 | `doctor` | 诊断 vault 环境 |
 | `--help` / `-h` | 显示帮助 |
@@ -516,6 +525,240 @@ cask publish --out ../site/src/content
 }
 ```
 
+---
+
+## ask
+
+用 RAG（检索增强生成）对 wiki 提问。检索 top-k 相关页面，拼成上下文后调用已配置的 agent 生成答案。未配置 agent 时打印 prompt（dry-run 模式）。
+
+```bash
+cask ask [path] <text> [--save]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `path` | vault 路径，默认当前目录 |
+| `text` | 问题文本，必需 |
+| `--save` | 将答案作为 comparisons 页面保存并提交 |
+
+### 示例
+
+```bash
+cask ask "RAG tradeoffs"
+cask ask "tmux vs nohup" --save
+cask ask ./my-wiki "什么是 transformer"
+```
+
+---
+
+## links
+
+显示一个 wiki 页面的 related、backlinks 和 sources 关系。
+
+```bash
+cask links <page> [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `page` | wiki 页面路径或 `[[wikilink]]` 格式，必需 |
+| `--json` | JSON 格式输出 |
+
+### 示例
+
+```bash
+cask links wiki/general/concepts/tmux.md
+cask links "[[tmux]]" --json
+```
+
+---
+
+## graph
+
+输出 wiki 知识图谱，默认为 mermaid 格式，支持按域过滤。
+
+```bash
+cask graph [--json] [--domain <id>]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `--json` | JSON 格式输出（节点 + 边列表） |
+| `--domain <id>` | 只输出指定域的子图 |
+
+### 示例
+
+```bash
+cask graph
+cask graph --json
+cask graph --domain tech
+```
+
+---
+
+## orphans
+
+列出没有任何反向链接（backlinks）的 wiki 页面，帮助发现孤立知识。
+
+```bash
+cask orphans [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `--json` | JSON 格式输出（路径数组） |
+
+### 示例
+
+```bash
+cask orphans
+cask orphans --json
+```
+
+---
+
+## status
+
+显示摄入队列状态：未摄入的 raw 文件以及失败/待重试的摄入记录。
+
+```bash
+cask status [path] [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `path` | vault 路径，默认当前目录 |
+| `--json` | JSON 格式输出 |
+
+### 示例
+
+```bash
+cask status
+cask status --json
+cask status ./my-wiki
+```
+
+---
+
+## stats
+
+显示 vault 大小、页面类型分布和健康摘要。
+
+```bash
+cask stats [path] [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `path` | vault 路径，默认当前目录 |
+| `--json` | JSON 格式输出 |
+
+### 示例
+
+```bash
+cask stats
+cask stats --json
+cask stats ./my-wiki
+```
+
+---
+
+## diff
+
+显示一个 wiki 页面的 git 提交历史。`--full` 展示更多提交并附上 patch 内容。
+
+```bash
+cask diff <page> [--full] [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `page` | wiki 页面路径或 `[[wikilink]]` 格式，必需 |
+| `--full` | 显示最多 50 条提交并附 patch diff |
+| `--json` | JSON 格式输出（`{ path, commits: [{hash, date, subject}] }`） |
+
+### 示例
+
+```bash
+cask diff wiki/general/concepts/tmux.md
+cask diff wiki/general/concepts/tmux.md --full
+cask diff wiki/general/concepts/tmux.md --json
+```
+
+---
+
+## tags
+
+列出 vault 中所有标签及其频次，或列出某个标签下的所有页面。
+
+```bash
+cask tags [name] [--json]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `name` | 标签名，可选。不传时列出全部标签（按频次降序）。 |
+| `--json` | JSON 格式输出 |
+
+### 示例
+
+```bash
+# 列出所有标签及频次
+cask tags
+
+# 列出含 shell 标签的所有页面
+cask tags shell
+
+# JSON 格式
+cask tags --json
+cask tags shell --json
+```
+
+---
+
+## sync
+
+同步 vault 到 git 远端。默认执行 `git pull --rebase && git push`。
+
+```bash
+cask sync [--pull | --push]
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `--pull` | 仅执行 `git pull --rebase` |
+| `--push` | 仅执行 `git push` |
+
+默认（不带参数）先 pull --rebase 再 push。
+
+### 示例
+
+```bash
+cask sync
+cask sync --pull
+cask sync --push
+```
+
+---
+
 ## 退出码
 
 | 退出码 | 含义 |
@@ -528,5 +771,8 @@ cask publish --out ../site/src/content
 - `ingest` — lint 阶段有 error 时退出 1（不会提交）
 - `publish` — 输出目录未配置时退出 1
 - `query` — 未提供搜索文本时退出 1
+- `ask` — 未提供问题文本时退出 1
+- `diff` — 未提供页面路径或无历史时退出 1
+- `sync` — 非 git 仓库或 git 操作失败时退出 1
 - `init` — 在代码项目中无参数运行时退出 1
 - 未知命令 — 退出 1

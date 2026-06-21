@@ -73,6 +73,14 @@ cask doctor
 | `lint` | 检查 vault 完整性（schema/来源/引用），输出 Markdown 报告 |
 | `query` | 本地搜索引擎，TF-IDF 打分，支持中英文混合搜索 |
 | `ask` | RAG 问答（检索 top-k → 调 agent 生成答案）；`--save` 反哺 comparisons 页 |
+| `links` | 显示页面的 related、backlinks、sources 关系 |
+| `graph` | 输出 wiki 知识图谱（mermaid 或 JSON），支持按域过滤 |
+| `orphans` | 列出没有反向链接的 wiki 页面 |
+| `status` | 显示摄入队列：未摄入的 raw 文件与失败的摄入记录 |
+| `stats` | 显示 vault 大小、页面分布与健康摘要 |
+| `diff` | 显示 wiki 页面的 git 提交历史 |
+| `tags` | 列出全部标签（及频次）或某标签下的所有页面 |
+| `sync` | 同步 vault 到 git 远端（pull --rebase && push） |
 | `publish` | 导出 public wiki 页面到 Astro 站点 |
 | `doctor` | 诊断 vault 环境（git/config/agent/索引） |
 
@@ -104,10 +112,18 @@ cask doctor
 | 命令 | 常见用法 |
 |------|---------|
 | `init` | `cask init ./vault` / `--domains "tech:技术,work:工作"` |
-| `ingest` | `cask ingest` / `cask ingest raw/ai/articles/foo.md` |
+| `ingest` | `cask ingest` / `cask ingest raw/ai/articles/foo.md` / `--retry` |
 | `lint` | `cask lint` / `--full` / `--json` |
 | `query` | `cask query "RAG"` / `cask query "tmux vs nohup"` |
 | `ask` | `cask ask "tmux vs nohup"` / `cask ask "RAG tradeoffs" --save` |
+| `links` | `cask links wiki/general/concepts/tmux.md` / `--json` |
+| `graph` | `cask graph` / `cask graph --json` / `--domain tech` |
+| `orphans` | `cask orphans` / `cask orphans --json` |
+| `status` | `cask status` / `cask status --json` |
+| `stats` | `cask stats` / `cask stats --json` |
+| `diff` | `cask diff wiki/general/concepts/tmux.md` / `--full` / `--json` |
+| `tags` | `cask tags` / `cask tags shell` / `--json` |
+| `sync` | `cask sync` / `cask sync --pull` / `cask sync --push` |
 | `publish` | `cask publish` / `--out ../site/src/content` / `--dry-run` |
 | `doctor` | `cask doctor` / `--json` |
 

@@ -93,6 +93,9 @@ Commands:
   orphans [--json]                 List wiki pages with no backlinks
   status [path] [--json]           Show ingest queue and uningested raw files
   stats [path] [--json]            Show vault size, distribution, and health
+  diff <page> [--full] [--json]    Show git history of a wiki page
+  tags [name] [--json]             List all tags or pages with a given tag
+  sync [--pull | --push]           Sync vault with git remote (pull --rebase && push)
 
   publish [path] [--out <dir>]       Export public wiki pages to Astro
                                         Reads publish.out from .cask/config.json.
