@@ -328,6 +328,27 @@ Default workflow:
     return { exitCode: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
   }
 
+  if (command === "orphans") {
+    const asJson = rest.includes("--json");
+    const { buildRelations } = await import("./relations.js");
+    const relations = await buildRelations(cwd);
+    const orphans = Object.entries(relations.pages)
+      .filter(([, entry]) => entry.backlinks.length === 0)
+      .map(([path]) => path)
+      .sort();
+    if (asJson) {
+      return { exitCode: 0, stdout: `${JSON.stringify(orphans, null, 2)}\n`, stderr: "" };
+    }
+    if (orphans.length === 0) {
+      return { exitCode: 0, stdout: "No orphan pages.\n", stderr: "" };
+    }
+    return {
+      exitCode: 0,
+      stdout: `Orphan pages (${orphans.length}):\n${orphans.map((p) => `  - ${p}`).join("\n")}\n`,
+      stderr: ""
+    };
+  }
+
   if (command === "reindex") {
     const [first] = rest.filter((arg) => !arg.startsWith("--"));
     const root = first ?? cwd;
