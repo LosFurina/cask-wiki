@@ -5,7 +5,7 @@ import matter from "gray-matter";
 import { loadIndex } from "./search.js";
 import { readIngestState } from "./ingest-state.js";
 
-const STALE_DAYS = 30;
+export const STALE_DAYS = 30;
 const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md", "wiki/maps/dashboard.md"]);
 
 export interface StatsReport {
