@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { runCli, shouldRunMain } from "../src/cli.js";
+import { readIngestState } from "../src/ingest-state.js";
 import type { AgentRunner } from "../src/agent.js";
 import { createBufferedProgressReporter } from "../src/progress.js";
 
@@ -611,5 +612,64 @@ Body content for indexing.
 
     expect(result.exitCode).toBe(0);
     expect(await exists(join(root, ".cask/search-index.json"))).toBe(true);
+  });
+});
+
+describe("cask ingest --retry", () => {
+  it("retries only failed targets and ignores new git-changed raw files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-retry-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    // 两个 raw 文件
+    await writeFile(join(root, "raw/general/articles/a.md"), "# a", "utf8");
+    await writeFile(join(root, "raw/general/articles/b.md"), "# b", "utf8");
+
+    // 首次 ingest：agent 全部失败
+    const failRunner: AgentRunner = {
+      run: async () => ({ exitCode: 1, stdout: "", stderr: "agent failed" })
+    };
+    await runCli(["ingest"], { cwd: root, agentRunner: failRunner });
+    const state1 = await readIngestState(root);
+    expect(state1.items["raw/general/articles/a.md"].status).toBe("failed");
+    expect(state1.items["raw/general/articles/b.md"].status).toBe("failed");
+
+    // 再加一个新 raw（不应被 --retry 处理）
+    await writeFile(join(root, "raw/general/articles/c.md"), "# c", "utf8");
+
+    // --retry：记录调用，验证只处理 a/b 不处理 c
+    const calls: string[] = [];
+    const okRunner: AgentRunner = {
+      run: async (input) => {
+        calls.push(input.prompt);
+        return { exitCode: 0, stdout: "ok", stderr: "" };
+      }
+    };
+    const result = await runCli(["ingest", "--retry"], { cwd: root, agentRunner: okRunner });
+
+    expect(result.exitCode).toBe(0);
+    expect(calls).toHaveLength(2);  // 只重试 a、b，不含 c
+    expect(calls.some((p) => p.includes("raw/general/articles/a.md"))).toBe(true);
+    expect(calls.some((p) => p.includes("raw/general/articles/b.md"))).toBe(true);
+    expect(calls.some((p) => p.includes("raw/general/articles/c.md"))).toBe(false);
+    // 重试成功后状态变 done
+    const state2 = await readIngestState(root);
+    expect(state2.items["raw/general/articles/a.md"].status).toBe("done");
+    expect(state2.items["raw/general/articles/b.md"].status).toBe("done");
+  });
+
+  it("--retry with no failed targets is a no-op", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-cli-retry-empty-"));
+    await runCli(["init"], { cwd: root });
+    await writeFile(join(root, ".cask/config.json"), JSON.stringify({
+      agent: { command: "codex" }
+    }), "utf8");
+    const result = await runCli(["ingest", "--retry"], {
+      cwd: root,
+      agentRunner: { run: async () => ({ exitCode: 0, stdout: "", stderr: "" }) }
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("No changed raw markdown files to ingest.");
   });
 });

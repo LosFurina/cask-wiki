@@ -15,6 +15,7 @@ import { queryWiki } from "./query.js";
 import { buildIndex, saveIndex } from "./search.js";
 import { doctorVault, formatDoctorReport } from "./doctor.js";
 import { saveIngestRun } from "./runs.js";
+import { setIngestStatus, getFailedTargets } from "./ingest-state.js";
 import { createStreamProgressReporter, nullProgressReporter, type ProgressReporter } from "./progress.js";
 
 export interface CliResult {
@@ -434,13 +435,23 @@ Default workflow:
 
   if (command === "ingest") {
     progress.step("Discovering ingest targets");
-    const [first, second] = rest;
-    const root = second ? first : cwd;
-    const explicitRawPath = second ?? first;
-    const rawTargets = explicitRawPath
-      ? [explicitRawPath]
-      : discoverRawIngestTargets(await getChangedFiles(root));
-    const deletedTargets = explicitRawPath ? [] : await getDeletedRawFiles(root);
+    const retry = rest.includes("--retry");
+    const positional = rest.filter((arg) => !arg.startsWith("--"));
+    const first = positional[0];
+    const second = positional[1];
+    const root = retry ? cwd : (second ? first : cwd);
+    const explicitRawPath = retry ? undefined : (second ?? first);
+    let rawTargets: string[];
+    let deletedTargets: string[];
+    if (retry) {
+      rawTargets = await getFailedTargets(root);
+      deletedTargets = [];
+    } else {
+      rawTargets = explicitRawPath
+        ? [explicitRawPath]
+        : discoverRawIngestTargets(await getChangedFiles(root));
+      deletedTargets = explicitRawPath ? [] : await getDeletedRawFiles(root);
+    }
     const allTargets = [...rawTargets, ...deletedTargets.map((path) => `-${path}`)];
     if (rawTargets.length === 0 && deletedTargets.length === 0) {
       return { exitCode: 0, stdout: "No changed raw markdown files to ingest.\n", stderr: "" };
@@ -451,13 +462,22 @@ Default workflow:
     const runner = options.agentRunner ?? new ShellAgentRunner();
     const results: any[] = [];
     for (const rawPath of rawTargets) {
+      await setIngestStatus(root, rawPath, "pending");
       try {
         progress.detail(rawPath);
         if (ingestConfig.agent?.command) {
           progress.step(`Running agent: ${ingestConfig.agent.command}`);
         }
-        results.push(await runIngestTask(root, rawPath, runner));
+        const r = await runIngestTask(root, rawPath, runner);
+        results.push(r);
+        if (r.mode === "executed" && r.output.exitCode !== 0) {
+          await setIngestStatus(root, rawPath, "failed", { error: `agent exit ${r.output.exitCode}` });
+        } else {
+          await setIngestStatus(root, rawPath, "done");
+        }
       } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        await setIngestStatus(root, rawPath, "failed", { error: msg });
         if (error instanceof Error && error.message.startsWith("Raw file not found:")) {
           return { exitCode: 1, stdout: "", stderr: error.message };
         }
@@ -475,6 +495,7 @@ Default workflow:
           cwd: root
         });
         results.push({ mode: "executed", prompt: task.prompt, output });
+        await setIngestStatus(root, rawPath, "done");
       } else {
         results.push({ mode: "dry-run", prompt: prepareRemoveTask(rawPath).prompt });
       }
