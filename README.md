@@ -72,6 +72,7 @@ cask doctor
 | `ingest` | 摄入 raw 文件 → Agent 写 wiki 页面 → lint → commit |
 | `lint` | 检查 vault 完整性（schema/来源/引用），输出 Markdown 报告 |
 | `query` | 本地搜索引擎，TF-IDF 打分，支持中英文混合搜索 |
+| `ask` | RAG 问答（检索 top-k → 调 agent 生成答案）；`--save` 反哺 comparisons 页 |
 | `publish` | 导出 public wiki 页面到 Astro 站点 |
 | `doctor` | 诊断 vault 环境（git/config/agent/索引） |
 
@@ -105,7 +106,8 @@ cask doctor
 | `init` | `cask init ./vault` / `--domains "tech:技术,work:工作"` |
 | `ingest` | `cask ingest` / `cask ingest raw/ai/articles/foo.md` |
 | `lint` | `cask lint` / `--full` / `--json` |
-| `query` | `cask query "RAG"` / `cask query "tmux vs nohup" --answer` |
+| `query` | `cask query "RAG"` / `cask query "tmux vs nohup"` |
+| `ask` | `cask ask "tmux vs nohup"` / `cask ask "RAG tradeoffs" --save` |
 | `publish` | `cask publish` / `--out ../site/src/content` / `--dry-run` |
 | `doctor` | `cask doctor` / `--json` |
 
