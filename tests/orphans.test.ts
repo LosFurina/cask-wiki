@@ -55,6 +55,18 @@ describe("cask orphans", () => {
     expect(parsed).toContain("wiki/general/concepts/lonely.md");
   });
 
+  it("works with explicit vault path positional", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-orph-pos-"));
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, "wiki/general/concepts/solo.md"), page("solo", {
+      path: "wiki/general/concepts/solo.md"
+    }), "utf8");
+    // No cwd option — pass root as a positional arg instead
+    const result = await runCli(["orphans", root], {});
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("wiki/general/concepts/solo.md");
+  });
+
   it("says no orphans when all have backlinks", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-orph-empty-"));
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });

@@ -69,6 +69,19 @@ describe("cask graph", () => {
     expect(result.stderr).toContain("--domain requires a value");
   });
 
+  it("works with explicit vault path positional", async () => {
+    const root = await mkdtemp(join(tmpdir(), "cask-graph-pos-"));
+    await mkdir(join(root, "wiki/general/concepts"), { recursive: true });
+    await writeFile(join(root, "wiki/general/concepts/alpha.md"), page("alpha", {
+      path: "wiki/general/concepts/alpha.md"
+    }), "utf8");
+    // No cwd option — pass root as a positional arg instead
+    const result = await runCli(["graph", root, "--json"], {});
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.stdout);
+    expect(parsed.nodes.length).toBe(1);
+  });
+
   it("filters by --domain", async () => {
     const root = await mkdtemp(join(tmpdir(), "cask-graph-dom-"));
     await mkdir(join(root, "wiki/general/concepts"), { recursive: true });

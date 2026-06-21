@@ -284,8 +284,10 @@ Default workflow:
     if (domainFlagIndex >= 0 && (!domain || domain.startsWith("--"))) {
       return { exitCode: 1, stdout: "", stderr: "Usage: cask graph [--json] [--domain <id>]\n--domain requires a value" };
     }
+    const positional = rest.filter((arg, i) => !arg.startsWith("--") && (domainFlagIndex < 0 || i !== domainFlagIndex + 1));
+    const root = positional[0] ?? cwd;
     const { buildRelations } = await import("./relations.js");
-    const relations = await buildRelations(cwd);
+    const relations = await buildRelations(root);
     let entries = Object.entries(relations.pages);
     // Filter by wiki path prefix; relations.ts does not expose frontmatter domain.
     if (domain) {
@@ -330,8 +332,10 @@ Default workflow:
 
   if (command === "orphans") {
     const asJson = rest.includes("--json");
+    const [first] = rest.filter((arg) => !arg.startsWith("--"));
+    const root = first ?? cwd;
     const { buildRelations } = await import("./relations.js");
-    const relations = await buildRelations(cwd);
+    const relations = await buildRelations(root);
     const orphans = Object.entries(relations.pages)
       .filter(([, entry]) => entry.backlinks.length === 0)
       .map(([path]) => path)
