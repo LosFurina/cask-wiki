@@ -4,16 +4,13 @@ import matter from "gray-matter";
 import fg from "fast-glob";
 import { slugFromWikiPath, titleFromWikiPath } from "./slug.js";
 import { validateWikiPage } from "./schema.js";
+import { buildRelations, type Relations } from "./relations.js";
 
 interface PublishablePage {
   wikiPath: string;
   slug: string;
   markdown: string;
   related: string[];
-}
-
-interface Relations {
-  pages: Record<string, { related: string[]; backlinks: string[]; sources: string[] }>;
 }
 
 export interface PublishOptions {
@@ -92,23 +89,19 @@ export async function publishVault(root: string, out: string, options: PublishOp
     }
   }
 
-  const relations: Relations = { pages: {} };
+  const allRelations = await buildRelations(root);
+  const publishableSlugs = new Set(publishable.map((p) => p.slug));
+  const relations: Relations = { version: 1, builtAt: allRelations.builtAt, pages: {} };
   for (const page of publishable) {
-    const validation = validateWikiPage(page.markdown, page.wikiPath);
     const related = page.related.map((target) => slugByWikiPath.get(target) ?? slugFromWikiPath(target));
+    const entry = allRelations.pages[page.wikiPath];
     relations.pages[page.slug] = {
       related,
-      backlinks: [],
-      sources: validation.page?.sources ?? []
+      backlinks: (entry?.backlinks ?? [])
+        .map((target) => slugByWikiPath.get(target) ?? slugFromWikiPath(target))
+        .filter((slug) => publishableSlugs.has(slug)),
+      sources: entry?.sources ?? [],
     };
-  }
-
-  for (const [slug, relation] of Object.entries(relations.pages)) {
-    for (const relatedSlug of relation.related) {
-      if (relations.pages[relatedSlug] && !relations.pages[relatedSlug].backlinks.includes(slug)) {
-        relations.pages[relatedSlug].backlinks.push(slug);
-      }
-    }
   }
 
   written.push("relations.json");
