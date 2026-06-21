@@ -66,7 +66,8 @@ Commands:
     --domains <list>                  Comma-separated domains, e.g. "tech:技术,work:工作"
                                         Without --domains, prompts interactively (TTY only)
 
-  ingest [path] [file]               Prepare ingest task for changed raw files
+  ingest [path] [file] [--retry]      Prepare ingest task for changed raw files
+                                        --retry: re-run only failed/pending targets
                                         Detects git-changed raw/*.md files.
                                         Without agent config, prints prompt for manual use.
                                         With agent config, executes agent and auto-commits.
@@ -90,6 +91,8 @@ Commands:
   links <page> [--json]            Show related/backlinks/sources of a page
   graph [--json] [--domain <id>]   Output wiki graph (mermaid or JSON)
   orphans [--json]                 List wiki pages with no backlinks
+  status [path] [--json]           Show ingest queue and uningested raw files
+  stats [path] [--json]            Show vault size, distribution, and health
 
   publish [path] [--out <dir>]       Export public wiki pages to Astro
                                         Reads publish.out from .cask/config.json.
