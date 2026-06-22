@@ -26,7 +26,7 @@ export interface PublishResult {
 }
 
 const wikilinkPattern = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g;
-const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md"]);
+const managementPages = new Set(["wiki/index.md", "wiki/log.md", "wiki/hot.md", "wiki/maps/dashboard.md"]);
 
 async function writeText(path: string, content: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
